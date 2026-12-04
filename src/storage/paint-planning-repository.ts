@@ -17,6 +17,10 @@ export class PaintPlanningRepository {
     await database.paintColors.put(paintColorSchema.parse(paint));
   }
 
+  async savePaintColors(paints: PaintColor[]): Promise<void> {
+    await database.paintColors.bulkPut(paints.map((paint) => paintColorSchema.parse(paint)));
+  }
+
   async deletePaintColor(paintId: string): Promise<void> {
     await database.paintColors.delete(paintId);
   }

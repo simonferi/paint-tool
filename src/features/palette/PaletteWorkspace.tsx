@@ -23,6 +23,7 @@ const progressKeys = {
   analyze: "progress.analyze",
   quantize: "progress.quantize",
   map: "progress.map",
+  transform: "progress.transform",
 } as const satisfies Record<ProcessingProgress["stage"], string>;
 
 function percentage(part: number, total: number, locale: string) {

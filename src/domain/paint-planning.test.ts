@@ -53,6 +53,16 @@ describe("paint mixing suggestions", () => {
   it("returns no suggestion for an empty inventory", () => {
     expect(suggestPaintMix("#123456", [])).toBeNull();
   });
+
+  it("excludes metadata-only paints from both display and optical mixing", () => {
+    const metadataOnly = {
+      ...paint("metadata-only", "Metadata only", "#808080"),
+      hex: undefined,
+    };
+
+    expect(suggestPaintMix("#123456", [metadataOnly])).toBeNull();
+    expect(suggestKubelkaMunkMix("#123456", [metadataOnly])).toBeNull();
+  });
 });
 
 describe("paint consumption estimates", () => {

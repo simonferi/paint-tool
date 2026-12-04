@@ -17,7 +17,8 @@ Each paint entry can include:
 - manufacturer;
 - color name;
 - pigment or product code;
-- HEX swatch.
+- optional HEX swatch (metadata-only catalog entries may have no display swatch);
+- optional catalog pigment codes and manufacturer lightfastness metadata.
 - optional diffuse-reflectance samples on the 380–780 nm, 10 nm grid, with provenance, source, and an explicit optically-infinite-layer confirmation;
 - optional product density in g/ml for converting physical mass ratios to volume estimates.
 
@@ -88,7 +89,7 @@ The initial implementation accepts a 41-sample reflectance curve for a declared 
 - When product optical data is missing or incompatible, explain what is missing and either withhold the physical estimate or explicitly switch to the labeled RGB fallback.
 - Never label a synthetic spectrum reconstructed from RGB as measured product data.
 - Treat KM output as an estimate. Assumptions such as diffuse scattering, homogeneous films, coefficient additivity, substrate, and layer thickness limit its accuracy.
-- The initial model does not claim to model gloss, surface texture, uneven application, drying/aging, binder interactions, or transparent glazes unless those effects are represented by validated inputs and a model extension.
+- The initial model does not claim to model gloss, surface texture, uneven application, drying/aging, binder interactions, or transparent glazes unless those effects are represented by validated inputs and a model extension. Metadata-only catalog entries are retained for product reference, but are explicitly excluded from both RGB and Kubelka–Munk suggestions until a display swatch or compatible optical data is supplied.
 - Version optical datasets, assumptions, and algorithms. Invalidate cached predictions when any of them changes.
 
 ### Validation and acceptance

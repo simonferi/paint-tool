@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "sampleId": "120-primary-blue",
+  "provenance": "manufacturer",
+  "product": {
+    "id": "daler-rowney-graduate-oil-120",
+    "manufacturer": "Daler-Rowney",
+    "productLine": "Graduate Oil",
+    "name": "Primary Blue",
+    "pigmentCodes": [
+      "PB15:3"
+    ],
+    "lightfastnessStars": 4
+  },
+  "application": {
+    "type": "single-paint",
+    "preparation": "Metadata-only catalogue entry; no drawdown spectrum supplied.",
+    "substrate": "Not reported",
+    "backing": "Not reported",
+    "dilution": "Not reported",
+    "varnish": "unknown",
+    "notes": "Listed in the Daler-Rowney Graduate Oil 36x22ml Set. No reflectance spectrum or display HEX value is supplied; this record is excluded from Kubelka–Munk mixing."
+  }
+}

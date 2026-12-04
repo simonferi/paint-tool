@@ -24,6 +24,7 @@ import type { AssetFallbackReason } from "../storage/asset-storage";
 import { directoryPickerAvailable } from "../storage/filesystem-types";
 import { CompositionPreview } from "../features/composition/CompositionPreview";
 import { PaletteWorkspace } from "../features/palette/PaletteWorkspace";
+import { ToneLab } from "../features/tone-lab/ToneLab";
 import {
   compositionSummary,
   validateCompositionPlan,
@@ -45,6 +46,7 @@ const progressKeys = {
   analyze: "progress.analyze",
   quantize: "progress.quantize",
   map: "progress.map",
+  transform: "progress.transform",
 } as const satisfies Record<AnalysisProgress["stage"], string>;
 
 function roleKey(role: AssetRole): "roles.reference" | "roles.artwork" {
@@ -657,6 +659,7 @@ export function App() {
                   {([
                     ["step-images", "app.stepImages"],
                     ["step-composition", "app.stepComposition"],
+                    ["step-tone-lab", "app.stepToneLab"],
                     ["step-palette", "app.stepPalette"],
                     ["step-paint-planning", "app.stepPaint"],
                   ] as const).map(([id, key]) => (
@@ -1037,6 +1040,19 @@ export function App() {
                       <AssetCard key={asset.id} asset={asset} analysis={analyses[asset.id]} />
                     ))}
                   </div>
+                </section>
+
+                <section
+                  id="step-tone-lab"
+                  aria-labelledby="tone-lab-heading"
+                  className="scroll-mt-6 rounded-2xl border border-stone-200 bg-white/85 p-6 shadow-sm"
+                >
+                  <ToneLab
+                    project={activeProject}
+                    assets={assets}
+                    analyses={analyses}
+                    client={clientRef.current}
+                  />
                 </section>
 
                 <PaletteWorkspace

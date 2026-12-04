@@ -19,9 +19,19 @@ export const paintColorSchema = z.object({
   manufacturer: z.string().trim().min(1).max(100),
   name: z.string().trim().min(1).max(100),
   pigmentCode: z.string().trim().max(64),
-  hex: hexColorSchema,
+  hex: hexColorSchema.optional(),
   opticalData: paintOpticalDataSchema.optional(),
   densityGPerMl: z.number().finite().positive().optional(),
+  catalogRef: z.object({
+    catalogId: z.string().min(1).max(100),
+    catalogVersion: z.string().regex(/^\d+\.\d+\.\d+$/),
+    sampleId: z.string().min(1).max(100),
+    sourceTitle: z.string().trim().min(1).max(300),
+    sourceUrl: z.string().url().optional(),
+    license: z.string().trim().min(1).max(120),
+    pigmentCodes: z.array(z.string().trim().min(1).max(64)).optional(),
+    lightfastnessStars: z.number().int().min(1).max(4).optional(),
+  }).strict().optional(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });
@@ -124,7 +134,9 @@ export function suggestPaintMix(targetHex: string, inventory: PaintColor[]): Pai
       : currentBest;
   };
 
-  const paintColors = paints.map((paint) => ({ paint, rgb: hexToRgb(paint.hex) }));
+  const paintColors = paints
+    .filter((paint): paint is PaintColor & { hex: string } => paint.hex !== undefined)
+    .map((paint) => ({ paint, rgb: hexToRgb(paint.hex) }));
   for (const { paint, rgb } of paintColors) {
     best = consider(best, [{ paint, fraction: 1 }], rgb);
   }

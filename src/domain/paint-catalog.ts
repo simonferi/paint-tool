@@ -18,6 +18,7 @@ const spectrumPathSchema = relativeCatalogPathSchema.refine(
   (path) => path.startsWith("spectra/") && path.endsWith(".csv"),
   "Spectra must be CSV files under spectra/.",
 );
+const lightfastnessStarsSchema = z.number().int().min(1).max(4);
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((date) => {
   const [year, month, day] = date.split("-").map(Number);
   const parsed = new Date(Date.UTC(year, month - 1, day));
@@ -29,6 +30,7 @@ const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((date) => {
 export const paintCatalogManifestSchema = z.object({
   schemaVersion: z.literal(1),
   catalogId: catalogIdSchema,
+  catalogVersion: z.string().regex(/^\d+\.\d+\.\d+$/),
   title: nonEmptyTextSchema.max(200),
   source: z.object({
     title: nonEmptyTextSchema.max(300),
@@ -71,6 +73,7 @@ export const paintCatalogSampleSchema = z.object({
     name: nonEmptyTextSchema.max(100),
     productCode: z.string().trim().max(64).optional(),
     pigmentCodes: z.array(z.string().trim().min(1).max(64)),
+    lightfastnessStars: lightfastnessStarsSchema.optional(),
     displayHex: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
     densityGPerMl: z.number().finite().positive().optional(),
   }).strict(),
@@ -97,9 +100,16 @@ export const paintCatalogSampleSchema = z.object({
   }).strict().refine(
     ({ wavelengthStartNm, wavelengthEndNm }) => wavelengthStartNm < wavelengthEndNm,
     "The wavelength end must be greater than the wavelength start.",
-  ),
-  spectrumFile: spectrumPathSchema,
+  ).optional(),
+  spectrumFile: spectrumPathSchema.optional(),
 }).strict().superRefine((sample, context) => {
+  if ((sample.measurement === undefined) !== (sample.spectrumFile === undefined)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["measurement"],
+      message: "Measurement metadata and spectrumFile must either both be present or both be omitted.",
+    });
+  }
   if (sample.application.type === "mixture" && sample.mixtureRecipe === undefined) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
@@ -167,7 +177,7 @@ export type PaintCatalogFiles = {
 
 export type PaintCatalog = {
   manifest: PaintCatalogManifest;
-  samples: Array<{ metadata: PaintCatalogSample; spectrum: PaintSpectrumPoint[] }>;
+  samples: Array<{ metadata: PaintCatalogSample; spectrum?: PaintSpectrumPoint[] }>;
 };
 
 function parseCsvNumber(value: string, rowNumber: number, columnName: string): number {
@@ -215,38 +225,43 @@ export function parsePaintCatalog(files: PaintCatalogFiles): PaintCatalog {
       throw new Error(`Manifest references missing sample file: ${samplePath}`);
     }
     const metadata = paintCatalogSampleSchema.parse(sampleRecord);
-    const csv = files.spectraFiles[metadata.spectrumFile];
-    if (csv === undefined) {
-      throw new Error(`Sample ${metadata.sampleId} references missing spectrum file: ${metadata.spectrumFile}`);
-    }
-    const spectrum = parsePaintSpectrumCsv(csv);
-    const first = spectrum[0];
-    const last = spectrum[spectrum.length - 1];
-    if (spectrum.length !== metadata.measurement.sampleCount) {
-      throw new Error(
-        `Sample ${metadata.sampleId} declares ${metadata.measurement.sampleCount} spectral samples but contains ${spectrum.length}.`,
-      );
-    }
-    if (
-      Math.abs(first.wavelengthNm - metadata.measurement.wavelengthStartNm) > 1e-6
-      || Math.abs(last.wavelengthNm - metadata.measurement.wavelengthEndNm) > 1e-6
-    ) {
-      throw new Error(`Sample ${metadata.sampleId} wavelength endpoints do not match its measurement metadata.`);
-    }
-    if (metadata.measurement.wavelengthIntervalNm !== undefined) {
-      const { wavelengthIntervalNm } = metadata.measurement;
-      const hasUnexpectedInterval = spectrum.slice(1).some((point, index) =>
-        Math.abs(point.wavelengthNm - spectrum[index].wavelengthNm - wavelengthIntervalNm) > 1e-6,
-      );
-      if (hasUnexpectedInterval) {
-        throw new Error(`Sample ${metadata.sampleId} wavelength intervals do not match its measurement metadata.`);
+    if (metadata.spectrumFile !== undefined && metadata.measurement !== undefined) {
+      const csv = files.spectraFiles[metadata.spectrumFile];
+      if (csv === undefined) {
+        throw new Error(`Sample ${metadata.sampleId} references missing spectrum file: ${metadata.spectrumFile}`);
       }
+      const spectrum = parsePaintSpectrumCsv(csv);
+      const first = spectrum[0];
+      const last = spectrum[spectrum.length - 1];
+      if (spectrum.length !== metadata.measurement.sampleCount) {
+        throw new Error(
+          `Sample ${metadata.sampleId} declares ${metadata.measurement.sampleCount} spectral samples but contains ${spectrum.length}.`,
+        );
+      }
+      if (
+        Math.abs(first.wavelengthNm - metadata.measurement.wavelengthStartNm) > 1e-6
+        || Math.abs(last.wavelengthNm - metadata.measurement.wavelengthEndNm) > 1e-6
+      ) {
+        throw new Error(`Sample ${metadata.sampleId} wavelength endpoints do not match its measurement metadata.`);
+      }
+      if (metadata.measurement.wavelengthIntervalNm !== undefined) {
+        const { wavelengthIntervalNm } = metadata.measurement;
+        const hasUnexpectedInterval = spectrum.slice(1).some((point, index) =>
+          Math.abs(point.wavelengthNm - spectrum[index].wavelengthNm - wavelengthIntervalNm) > 1e-6,
+        );
+        if (hasUnexpectedInterval) {
+          throw new Error(`Sample ${metadata.sampleId} wavelength intervals do not match its measurement metadata.`);
+        }
+      }
+      return { metadata, spectrum };
     }
-    return { metadata, spectrum };
+    return { metadata };
   });
 
   const sampleIds = samples.map(({ metadata }) => metadata.sampleId);
-  const spectrumPaths = samples.map(({ metadata }) => metadata.spectrumFile);
+  const spectrumPaths = samples
+    .map(({ metadata }) => metadata.spectrumFile)
+    .filter((path): path is string => path !== undefined);
   if (new Set(sampleIds).size !== sampleIds.length) {
     throw new Error("Sample IDs must be unique within a catalog.");
   }

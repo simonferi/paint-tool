@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "catalogId": "synthetic-demo",
+  "catalogVersion": "1.0.0",
   "title": "Synthetic format demonstration only",
   "source": {
     "title": "Invented values for validating the file format; not a paint dataset",

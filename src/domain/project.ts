@@ -174,6 +174,8 @@ export const imageAnalysisSchema = z.object({
       z.number().int().nonnegative(),
     ]),
     sampleCount: z.number().int().positive(),
+    clippedBlack: z.number().int().nonnegative().optional(),
+    clippedWhite: z.number().int().nonnegative().optional(),
   }),
   createdAt: z.string().datetime(),
 });

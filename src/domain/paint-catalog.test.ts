@@ -28,9 +28,11 @@ function readCatalogFiles(manifestPath: string) {
     const sampleInput: unknown = JSON.parse(sampleText);
     sampleFiles[samplePath] = sampleInput;
     const sample = paintCatalogSampleSchema.parse(sampleInput);
-    const spectrumText = catalogFiles[`${catalogRoot}${catalogDirectory}${sample.spectrumFile}`];
-    if (spectrumText === undefined) throw new Error(`Missing spectrum file: ${sample.spectrumFile}`);
-    spectraFiles[sample.spectrumFile] = spectrumText;
+    if (sample.spectrumFile !== undefined) {
+      const spectrumText = catalogFiles[`${catalogRoot}${catalogDirectory}${sample.spectrumFile}`];
+      if (spectrumText === undefined) throw new Error(`Missing spectrum file: ${sample.spectrumFile}`);
+      spectraFiles[sample.spectrumFile] = spectrumText;
+    }
   }
 
   return { manifest: manifestInput, sampleFiles, spectraFiles };
@@ -51,7 +53,11 @@ describe("paint catalog files", () => {
       const expectedFiles = [
         manifestPath,
         ...catalog.manifest.sampleFiles.map((path) => `${catalogDirectory}${path}`),
-        ...catalog.samples.map(({ metadata }) => `${catalogDirectory}${metadata.spectrumFile}`),
+        ...catalog.samples
+          .map(({ metadata }) => metadata.spectrumFile
+            ? `${catalogDirectory}${metadata.spectrumFile}`
+            : null)
+          .filter((path): path is string => path !== null),
       ].sort();
       const actualFiles = Object.keys(catalogFiles)
         .filter((path) => path.startsWith(catalogDirectory))
@@ -63,12 +69,12 @@ describe("paint catalog files", () => {
   it("retains a source spectrum on its original wavelength grid", () => {
     const manifestPath = `${catalogRoot}examples/synthetic-demo/manifest.json`;
     const catalog = parsePaintCatalog(readCatalogFiles(manifestPath));
+    const sample = catalog.samples[0];
+    if (!sample?.spectrum) throw new Error("Expected the synthetic sample spectrum.");
 
-    expect(catalog.samples[0].spectrum).toEqual([
-      { wavelengthNm: 400, reflectance: 0.18 },
-      { wavelengthNm: 410, reflectance: 0.24 },
-      { wavelengthNm: 420, reflectance: 0.31 },
-    ]);
+    expect(sample.spectrum).toHaveLength(41);
+    expect(sample.spectrum[0]).toEqual({ wavelengthNm: 380, reflectance: 0.3 });
+    expect(sample.spectrum.at(-1)).toEqual({ wavelengthNm: 780, reflectance: 0.3 });
   });
 
   it("rejects malformed, unordered, or out-of-range reflectance rows", () => {
@@ -92,7 +98,7 @@ describe("paint catalog files", () => {
       measurement: { ...sample.measurement, sampleCount: 4 },
     };
 
-    expect(() => parsePaintCatalog(files)).toThrow(/declares 4 spectral samples but contains 3/);
+    expect(() => parsePaintCatalog(files)).toThrow(/declares 4 spectral samples but contains 41/);
   });
 
   it("rejects unsafe catalog paths and unknown manifest keys", () => {
@@ -118,5 +124,24 @@ describe("paint catalog files", () => {
       ...sample,
       application: { ...sample.application, type: "mixture" },
     })).toThrow(/must include their original component recipe/);
+  });
+
+  it("accepts metadata-only samples without inventing a spectrum", () => {
+    const files = readCatalogFiles(`${catalogRoot}examples/synthetic-demo/manifest.json`);
+    const samplePath = "samples/example-paint.json";
+    const sample = paintCatalogSampleSchema.parse(files.sampleFiles[samplePath]);
+    delete (files.sampleFiles as Record<string, unknown>)[samplePath];
+    files.sampleFiles[samplePath] = {
+      ...sample,
+      measurement: undefined,
+      spectrumFile: undefined,
+    };
+    for (const spectrumPath of Object.keys(files.spectraFiles)) {
+      delete files.spectraFiles[spectrumPath];
+    }
+
+    const catalog = parsePaintCatalog(files);
+    expect(catalog.samples[0].spectrum).toBeUndefined();
+    expect(catalog.samples[0].metadata.measurement).toBeUndefined();
   });
 });

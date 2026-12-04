@@ -10,8 +10,16 @@ import {
 } from "../domain";
 import { imageAnalysisSchema } from "../domain";
 import type { PaletteRegion } from "./palette";
+import {
+  toneTransformVersion,
+  toneVariantParameterBounds,
+  toneVariantKeys,
+  type ToneVariantKey,
+  type ToneVariantParameters,
+  type ToneVariantResult,
+} from "./tone";
 
-export const workerProtocolVersion = 2 as const;
+export const workerProtocolVersion = 3 as const;
 
 const analyzePayloadSchema = z.object({
   assetId: z.string().min(1).transform((value) => value as AssetId),
@@ -36,6 +44,26 @@ const palettePayloadSchema = z.object({
   activeAreaKey: z.string().min(1),
 });
 
+const toneVariantParametersSchema = z.object({
+  exposure: z.number()
+    .finite()
+    .min(toneVariantParameterBounds["high-key"].exposure.min)
+    .max(toneVariantParameterBounds["high-key"].exposure.max),
+  contrast: z.number()
+    .finite()
+    .min(toneVariantParameterBounds["high-key"].contrast.min)
+    .max(toneVariantParameterBounds["high-key"].contrast.max),
+});
+
+const toneVariantPayloadSchema = z.object({
+  assetId: z.string().min(1).transform((value) => value as AssetId),
+  assetRevision: z.string().min(1).transform((value) => value as AssetRevision),
+  source: z.custom<Blob>((value) => value instanceof Blob),
+  variant: z.enum(toneVariantKeys),
+  parameters: toneVariantParametersSchema,
+  sampleMaxSide: z.number().int().positive().max(2048),
+});
+
 export const workerRequestSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("image/analyze"),
@@ -48,6 +76,12 @@ export const workerRequestSchema = z.discriminatedUnion("type", [
     protocolVersion: z.literal(workerProtocolVersion),
     requestId: z.string().min(1),
     payload: palettePayloadSchema,
+  }),
+  z.object({
+    type: z.literal("image/tone-variant"),
+    protocolVersion: z.literal(workerProtocolVersion),
+    requestId: z.string().min(1),
+    payload: toneVariantPayloadSchema,
   }),
   z.object({
     type: z.literal("request/cancel"),
@@ -84,16 +118,30 @@ export type ExtractPaletteRequest = {
   };
 };
 
+export type ToneVariantRequest = {
+  type: "image/tone-variant";
+  protocolVersion: typeof workerProtocolVersion;
+  requestId: string;
+  payload: {
+    assetId: AssetId;
+    assetRevision: AssetRevision;
+    source: Blob;
+    variant: ToneVariantKey;
+    parameters: ToneVariantParameters;
+    sampleMaxSide: number;
+  };
+};
+
 export type WorkerRequest = AnalyzeImageRequest | {
   type: "request/cancel";
   protocolVersion: typeof workerProtocolVersion;
   requestId: string;
-} | ExtractPaletteRequest;
+} | ExtractPaletteRequest | ToneVariantRequest;
 
 export type WorkerProgressEvent = {
   type: "progress";
   requestId: string;
-  stage: "decode" | "sample" | "analyze" | "quantize" | "map";
+  stage: "decode" | "sample" | "analyze" | "quantize" | "map" | "transform";
   completed: number;
   total: number;
 };
@@ -108,6 +156,11 @@ export type WorkerResultEvent = {
   requestId: string;
   operation: "palette/extract";
   result: PaletteExtraction;
+} | {
+  type: "result";
+  requestId: string;
+  operation: "image/tone-variant";
+  result: ToneVariantResult;
 };
 
 export type WorkerErrorEvent = {
@@ -140,5 +193,33 @@ export const workerResultSchemas = {
     requestId: z.string().min(1),
     operation: z.literal("palette/extract"),
     result: paletteExtractionSchema,
+  }),
+  "image/tone-variant": z.object({
+    type: z.literal("result"),
+    requestId: z.string().min(1),
+    operation: z.literal("image/tone-variant"),
+    result: z.object({
+      transformVersion: z.literal(toneTransformVersion),
+      variant: z.enum(toneVariantKeys),
+      parameters: toneVariantParametersSchema,
+      width: z.number().int().positive(),
+      height: z.number().int().positive(),
+      sourceWidth: z.number().int().positive(),
+      sourceHeight: z.number().int().positive(),
+      pixels: z.custom<Uint8ClampedArray>((value) => value instanceof Uint8ClampedArray),
+      tone: z.object({
+        mean: z.number().min(0).max(255),
+        bins: z.tuple([
+          z.number().int().nonnegative(),
+          z.number().int().nonnegative(),
+          z.number().int().nonnegative(),
+          z.number().int().nonnegative(),
+          z.number().int().nonnegative(),
+        ]),
+        sampleCount: z.number().int().positive(),
+        clippedBlack: z.number().int().nonnegative(),
+        clippedWhite: z.number().int().nonnegative(),
+      }),
+    }),
   }),
 } as const;

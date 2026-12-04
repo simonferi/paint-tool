@@ -9,8 +9,9 @@
 - Project data is stored locally in IndexedDB. A user-selected project directory can be used through the File System Access API where available; local browser storage is the fallback.
 - Palette grouping uses RGB-based k-means. Paint planning defaults to linear-RGB interpolation and also offers an explicitly selected, single-constant Kubelka–Munk estimate when sourced reflectance data is entered.
 - Paint records can store reflectance samples on a 380–780 nm, 10 nm grid, provenance, source, the diffuse/infinite-layer assumption, and optional density. HEX-only records remain unchanged and are excluded from Kubelka–Munk suggestions.
+- Bundled metadata-only catalog entries may omit both a HEX swatch and reflectance samples; they remain reference inventory records and are excluded from RGB and Kubelka–Munk suggestions.
 - The initial Kubelka–Munk mode converts reflectance to `K/S`, assumes shared constant scattering, mixes by mass, and reports a D65 / CIE 1931 2° preview with CIEDE2000. It is not yet validated against a measured reference set.
-- Tone analysis uses five brightness ranges. Composition grids and maps are drawn on canvas.
+- Tone analysis uses five brightness ranges. The Tone Lab also provides versioned, screen-based high-key, low-key, soft, and dramatic variants with mean metrics, histograms, clipping indicators, and original-versus-variant comparison. Composition grids and maps are drawn on canvas.
 
 ## Important limitations
 

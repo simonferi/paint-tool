@@ -2,6 +2,7 @@
 
 import { analyzeImageBlob } from "./analysis";
 import { extractPaletteImageBlob } from "./palette";
+import { transformImageBlob } from "./tone";
 import {
   workerRequestSchema,
   type WorkerEvent,
@@ -94,6 +95,39 @@ workerScope.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         },
         [result.labelMap.buffer as ArrayBuffer, result.sourcePixels.buffer as ArrayBuffer],
       );
+      return;
+    }
+
+    if (request.type === "image/tone-variant") {
+      const result = await transformImageBlob(
+        request.payload.source,
+        request.payload.variant,
+        request.payload.sampleMaxSide,
+        (stage, completed, total) => {
+          if (cancelledRequests.has(request.requestId)) {
+            throw new DOMException("A tónusváltozat készítése megszakadt.", "AbortError");
+          }
+          post({
+            type: "progress",
+            requestId: request.requestId,
+            stage,
+            completed,
+            total,
+          });
+        },
+        request.payload.parameters,
+      );
+      if (cancelledRequests.has(request.requestId)) {
+        throw new DOMException("A tónusváltozat készítése megszakadt.", "AbortError");
+      }
+      activeRequests.delete(request.requestId);
+      cancelledRequests.delete(request.requestId);
+      post({
+        type: "result",
+        requestId: request.requestId,
+        operation: "image/tone-variant",
+        result,
+      }, [result.pixels.buffer]);
       return;
     }
 

@@ -14,6 +14,7 @@ describe("analyzeRgba", () => {
 
     expect(result.tone.mean).toBeCloseTo(255);
     expect(result.tone.bins).toEqual([0, 0, 0, 0, 1]);
+    expect(result.tone.clippedWhite).toBe(1);
   });
 
   it("calculates mean luminance and five tone bins", () => {
@@ -35,5 +36,7 @@ describe("analyzeRgba", () => {
     expect(result.tone.bins).toEqual([1, 1, 1, 1, 1]);
     expect(result.tone.mean).toBeCloseTo(123);
     expect(result.aspectRatio).toBe(5);
+    expect(result.tone.clippedBlack).toBe(1);
+    expect(result.tone.clippedWhite).toBe(1);
   });
 });

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "sampleId": "540-primary-red",
+  "provenance": "manufacturer",
+  "product": {
+    "id": "daler-rowney-graduate-oil-540",
+    "manufacturer": "Daler-Rowney",
+    "productLine": "Graduate Oil",
+    "name": "Primary Red",
+    "pigmentCodes": [
+      "PR5"
+    ],
+    "lightfastnessStars": 3
+  },
+  "application": {
+    "type": "single-paint",
+    "preparation": "Metadata-only catalogue entry; no drawdown spectrum supplied.",
+    "substrate": "Not reported",
+    "backing": "Not reported",
+    "dilution": "Not reported",
+    "varnish": "unknown",
+    "notes": "Listed in the Daler-Rowney Graduate Oil 36x22ml Set. No reflectance spectrum or display HEX value is supplied; this record is excluded from Kubelka–Munk mixing."
+  }
+}

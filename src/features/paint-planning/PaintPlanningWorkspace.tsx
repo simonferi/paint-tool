@@ -19,6 +19,10 @@ import {
   type Project,
   type ProjectWorkspace,
 } from "../../domain";
+import {
+  loadBundledPaintCatalogs,
+  paintColorsFromCatalog,
+} from "../../application/paint-catalog-service";
 import { paintPlanningRepository } from "../../storage";
 
 type PaintDraft = ProjectWorkspace["paint"]["draft"];
@@ -268,7 +272,7 @@ function PaintDemandTable({
             <tr key={paint.id} className="border-b border-stone-100 last:border-0">
               <th scope="row" className="px-3 py-2 font-medium text-stone-700">
                 <span className="inline-flex items-center gap-2">
-                  <span aria-hidden="true" className="size-4 rounded border border-black/10" style={{ backgroundColor: paint.hex }} />
+                  <span aria-hidden="true" className="size-4 rounded border border-black/10" style={{ backgroundColor: paint.hex ?? "transparent" }} />
                   {paint.manufacturer} · {paint.name}
                 </span>
               </th>
@@ -306,6 +310,10 @@ export function PaintPlanningWorkspace({
   const [unit, setUnit] = useState<PaintAmountUnit>(preferences.unit);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [catalogs, setCatalogs] = useState<ReturnType<typeof loadBundledPaintCatalogs>>([]);
+  const [selectedCatalogId, setSelectedCatalogId] = useState("");
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogNotice, setCatalogNotice] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("");
 
@@ -341,6 +349,20 @@ export function PaintPlanningWorkspace({
       active = false;
     };
   }, [project.id]);
+
+  useEffect(() => {
+    try {
+      const bundledCatalogs = loadBundledPaintCatalogs();
+      setCatalogs(bundledCatalogs);
+      setSelectedCatalogId(bundledCatalogs[0]?.manifest.catalogId ?? "");
+    } catch (loadError: unknown) {
+      setError(loadError instanceof Error
+        ? i18nInstance.t("paint.catalogLoadError", { details: loadError.message })
+        : i18nInstance.t("paint.catalogLoadFailed"));
+    } finally {
+      setCatalogLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     setDraft(preferences.draft);
@@ -477,6 +499,7 @@ export function PaintPlanningWorkspace({
   }
 
   function handleEditPaint(paint: PaintColor) {
+    if (!paint.hex) return;
     setDraft({
       manufacturer: paint.manufacturer,
       name: paint.name,
@@ -520,6 +543,43 @@ export function PaintPlanningWorkspace({
       setError(deleteError instanceof Error
         ? t("paint.deleteError", { details: deleteError.message })
         : t("paint.deleteFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleImportCatalog() {
+    const catalog = catalogs.find(({ manifest }) => manifest.catalogId === selectedCatalogId);
+    if (!catalog) return;
+
+    setBusy(true);
+    setError(null);
+    setCatalogNotice("");
+    setStatus("");
+    try {
+      const result = paintColorsFromCatalog(catalog, project.id, new Date().toISOString());
+      await paintPlanningRepository.savePaintColors(result.paints);
+      setPaints((current) => sortPaints([
+        ...current.filter((paint) => !result.paints.some(({ id }) => id === paint.id)),
+        ...result.paints,
+      ], i18n.language));
+      setStatus(t("paint.catalogImported", {
+        catalog: catalog.manifest.title,
+        count: result.paints.length,
+      }));
+      if (result.metadataOnlySamples.length > 0) {
+        setCatalogNotice(t("paint.catalogImportMetadataOnly", {
+          count: result.metadataOnlySamples.length,
+        }));
+      } else if (result.skippedSamples.length > 0) {
+        setCatalogNotice(t("paint.catalogImportPartial", {
+          count: result.skippedSamples.length,
+        }));
+      }
+    } catch (importError: unknown) {
+      setError(importError instanceof Error
+        ? t("paint.catalogImportError", { details: importError.message })
+        : t("paint.catalogImportFailed"));
     } finally {
       setBusy(false);
     }
@@ -600,6 +660,60 @@ export function PaintPlanningWorkspace({
         <h3 id="paint-inventory-heading" className="text-base font-semibold text-stone-800">
           {t("paint.inventory")}
         </h3>
+        <div className="mt-3 rounded-xl border border-emerald-100 bg-emerald-50/60 p-4">
+          <h4 className="text-sm font-semibold text-emerald-950">{t("paint.catalogHeading")}</h4>
+          <p className="mt-1 text-xs leading-5 text-emerald-900/75">{t("paint.catalogDescription")}</p>
+          {catalogLoading ? (
+            <p role="status" className="mt-3 text-xs text-stone-600">{t("paint.catalogLoading")}</p>
+          ) : catalogs.length === 0 ? (
+            <p role="status" className="mt-3 text-xs text-stone-600">{t("paint.catalogEmpty")}</p>
+          ) : (
+            <>
+              <div className="mt-3 flex flex-wrap items-end gap-2">
+                <label className="grid min-w-0 flex-1 gap-1.5 text-xs font-medium text-stone-600 sm:min-w-72">
+                  {t("paint.catalogSelect")}
+                  <select
+                    aria-label={t("paint.catalogSelect")}
+                    value={selectedCatalogId}
+                    onChange={(event) => setSelectedCatalogId(event.target.value)}
+                    disabled={busy}
+                    className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800"
+                  >
+                    {catalogs.map(({ manifest }) => (
+                      <option key={manifest.catalogId} value={manifest.catalogId}>
+                        {manifest.title} · v{manifest.catalogVersion}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => void handleImportCatalog()}
+                  disabled={busy || selectedCatalogId === ""}
+                  className="rounded-lg bg-emerald-800 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-900 disabled:opacity-50"
+                >
+                  {t("paint.catalogImport")}
+                </button>
+              </div>
+              {catalogs.find(({ manifest }) => manifest.catalogId === selectedCatalogId) && (
+                <p className="mt-2 text-[10px] leading-4 text-stone-600">
+                  {(() => {
+                    const catalog = catalogs.find(({ manifest }) => manifest.catalogId === selectedCatalogId);
+                    if (!catalog) return null;
+                    return t("paint.catalogSource", {
+                      source: catalog.manifest.source.title,
+                      license: catalog.manifest.source.license,
+                      count: catalog.samples.length,
+                    });
+                  })()}
+                </p>
+              )}
+              {catalogNotice && (
+                <p role="status" className="mt-2 text-xs text-amber-800">{catalogNotice}</p>
+              )}
+            </>
+          )}
+        </div>
         {paints.length === 0 && !loading ? (
           <p role="status" className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
             {t("paint.noPaints")}
@@ -611,20 +725,28 @@ export function PaintPlanningWorkspace({
                 <span
                   aria-hidden="true"
                   className="size-9 shrink-0 rounded-md border border-black/10"
-                  style={{ backgroundColor: paint.hex }}
+                  style={{ backgroundColor: paint.hex ?? "transparent" }}
                 />
                 <span className="min-w-0 flex-1 text-xs leading-5 text-stone-700">
                   <strong className="block truncate">{paint.manufacturer} · {paint.name}</strong>
-                  <span>{paint.pigmentCode || t("paint.noCode")} · {paint.hex}</span>
+                  <span>
+                    {paint.pigmentCode || t("paint.noCode")}
+                    {" · "}
+                    {paint.hex ?? t("paint.metadataOnly")}
+                  </span>
                   <span className="block text-[10px] text-stone-500">
-                    {paint.opticalData ? t("paint.hasSpectrum") : t("paint.rgbOnly")}
+                    {paint.opticalData
+                      ? t("paint.hasSpectrum")
+                      : paint.hex
+                        ? t("paint.rgbOnly")
+                        : t("paint.metadataOnly")}
                   </span>
                 </span>
                 <span className="flex shrink-0 flex-col gap-1">
                   <button
                     type="button"
                     onClick={() => handleEditPaint(paint)}
-                    disabled={busy}
+                    disabled={busy || !paint.hex}
                     aria-label={t("paint.editPaintLabel", { name: paint.name })}
                     className="rounded border border-stone-300 px-2 py-1 text-[10px] font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
                   >

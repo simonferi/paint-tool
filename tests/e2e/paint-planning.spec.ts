@@ -1,5 +1,51 @@
 import { expect, test } from "./fixtures";
 
+test("imports a versioned bundled catalog into the local inventory", async ({ page }) => {
+  page.on("dialog", async (dialog) => {
+    await dialog.accept();
+  });
+  await page.goto("/");
+  await page.getByRole("textbox", { name: "Projekt neve" }).fill("Katalógus teszt");
+  await page.getByRole("button", { name: "Projekt létrehozása" }).click();
+
+  const pngBase64 = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 16;
+    canvas.height = 16;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas is unavailable in the test browser.");
+    context.fillStyle = "#ec1c24";
+    context.fillRect(0, 0, 8, 8);
+    context.fillStyle = "#1828ed";
+    context.fillRect(8, 0, 8, 8);
+    context.fillStyle = "#1cbd35";
+    context.fillRect(0, 8, 8, 8);
+    context.fillStyle = "#ead629";
+    context.fillRect(8, 8, 8, 8);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  await page.locator('input[type="file"]').first().setInputFiles({
+    name: "katalogus-teszt.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(pngBase64, "base64"),
+  });
+  await expect(page.getByRole("heading", { name: "katalogus-teszt.png" })).toBeVisible();
+  await page.getByLabel("Palettaszínek száma").selectOption("4");
+  await page.getByRole("button", { name: "Paletta készítése" }).click();
+  await expect(page.getByText("A paletta elkészült: 4 szín.")).toBeVisible();
+
+  await expect(page.getByRole("heading", { name: "Verziózott festékkatalógusok" })).toBeVisible();
+  await page.getByLabel("Festékkatalógus").selectOption("synthetic-demo");
+  await expect(page.getByLabel("Festékkatalógus")).toHaveValue("synthetic-demo");
+  await page.getByRole("button", { name: "Katalógus festékeinek importálása" }).click();
+  await expect(page.getByText("1 festék importálva innen: Synthetic format demonstration only.")).toBeVisible();
+  await expect(page.locator("ul").getByText("Example only · Synthetic format example", { exact: true })).toBeVisible();
+  await expect(page.getByText("csak HEX").first()).toBeVisible();
+
+  await page.getByLabel("Keverési modell").selectOption("kubelka-munk");
+  await expect(page.getByText("Ebben a projektben nincs kompatibilis spektrális reflexiós adatú festék.")).toHaveCount(4);
+});
+
 test("edits the local paint inventory, saves mixing notes, and estimates consumption", async ({ page }) => {
   page.on("dialog", async (dialog) => {
     await dialog.accept();
