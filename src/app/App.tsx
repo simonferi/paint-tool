@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { FolderOpen, Lock, Monitor, Moon, Plus, Sun } from "lucide-react";
 import { useAppStore } from "./store";
+import { useThemePreference, type ThemePreference } from "./theme";
 import {
   attachDirectory,
   createAndSaveProject,
@@ -32,6 +34,38 @@ import {
 } from "../features/composition/geometry";
 import type { AnalysisProgress } from "../image-processing/client";
 import i18nInstance, { supportedLanguages, type SupportedLanguage } from "../i18n";
+import {
+  Button,
+  DropZone,
+  Field,
+  Heading,
+  Icon,
+  IconButton,
+  Mount,
+  NumberInput,
+  SectionHeader,
+  Segmented,
+  Select,
+  Slider,
+  StatusMessage,
+  Stepper,
+  Surface,
+  Tag,
+  TextInput,
+  ViewHeader,
+  type SegmentedOption,
+  type StatusKind,
+} from "../ui";
+
+const imageAccept = "image/*,.jpg,.jpeg,.png,.webp";
+
+const appearanceOptions = [
+  { value: "light", labelKey: "app.appearanceLight", icon: Sun },
+  { value: "dark", labelKey: "app.appearanceDark", icon: Moon },
+  { value: "system", labelKey: "app.appearanceSystem", icon: Monitor },
+] as const;
+
+const frameDefaults = { scale: 1, offsetX: 0, offsetY: 0 };
 
 const languageNameKeys = {
   en: "app.languageEnglish",
@@ -130,8 +164,8 @@ function ProjectImagePreview({
   }, [asset, pendingFile, storageProject]);
 
   return (
-    <div className="mt-4 overflow-hidden rounded-lg border border-stone-200 bg-white">
-      <div className="grid min-h-44 place-items-center bg-stone-100 p-3">
+    <div className="grid min-w-0 gap-2">
+      <Mount className="grid min-h-44 place-items-center p-3">
         {src ? (
           <img
             src={src}
@@ -141,16 +175,16 @@ function ProjectImagePreview({
               height: event.currentTarget.naturalHeight,
             })}
             onError={() => setError(t("images.openError"))}
-            className="block h-auto w-auto max-h-64 max-w-full object-contain"
+            className="block h-auto max-h-64 w-auto max-w-full object-contain"
           />
         ) : (
-          <p className="px-4 text-center text-xs text-stone-500">
+          <p className="type-meta px-4 text-center text-muted">
             {error || t("images.previewPlaceholder")}
           </p>
         )}
-      </div>
+      </Mount>
       {(dimensions || error) && (
-        <p role={error ? "status" : undefined} className="px-3 py-2 text-xs text-stone-600">
+        <p role={error ? "status" : undefined} className="type-meta tabular-nums text-muted">
           {error || (dimensions && (
             <>
               {dimensions.width} × {dimensions.height} px · {t("images.aspectRatio", {
@@ -178,14 +212,15 @@ function ProjectCard({
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full rounded-xl border px-4 py-3 text-left transition ${
+      aria-current={active ? "true" : undefined}
+      className={`w-full cursor-pointer rounded-[14px] border px-3 py-2 text-left transition-colors duration-150 ${
         active
-          ? "border-emerald-700 bg-emerald-50 shadow-sm"
-          : "border-stone-200 bg-white hover:border-emerald-300"
+          ? "on-sheet border-line-control bg-raised"
+          : "border-transparent hover:bg-sunken"
       }`}
     >
-      <span className="block text-sm font-semibold text-stone-800">{project.name}</span>
-      <span className="mt-1 block text-xs text-stone-500">
+      <span className={`block break-words ${active ? "font-bold" : "font-medium"}`}>{project.name}</span>
+      <span className="type-meta mt-0.5 block text-muted">
         {project.storage.mode === "filesystem" ? t("projects.folderAttached") : t("projects.fallbackCard")}
       </span>
     </button>
@@ -201,30 +236,26 @@ function AssetCard({
 }) {
   const { t } = useTranslation();
   return (
-    <article className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">
-            {t(roleKey(asset.role))}
-          </p>
-          <h3 className="mt-2 break-all text-base font-semibold text-stone-800">{asset.fileName}</h3>
-          <p className="mt-1 text-xs text-stone-500">
+    <article className="grid min-w-0 gap-3 py-4 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <Heading level={3}>{asset.fileName}</Heading>
+          <p className="type-meta mt-1 tabular-nums text-muted">
+            {t(roleKey(asset.role))}{" · "}
             {asset.width && asset.height ? `${asset.width} × ${asset.height} px · ` : ""}
             {asset.storageMode === "filesystem" ? t("images.storageFile") : t("images.storageFallback")}
           </p>
         </div>
-        <span className="rounded-full bg-stone-100 px-2 py-1 text-[10px] font-medium text-stone-500">
-          {asset.relativePath}
-        </span>
+        <Tag>{asset.relativePath}</Tag>
       </div>
       {analysis ? (
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-stone-100 pt-4 text-xs text-stone-600">
-          <span>{t("analysis.meanTone")}: <strong className="text-stone-800">{formatMean(analysis.tone.mean)}</strong></span>
-          <span>{t("analysis.analyzedPixels")}: <strong className="text-stone-800">{analysis.tone.sampleCount}</strong></span>
-          <span className="col-span-2">{t("analysis.toneDistribution")}: <strong className="text-stone-800">{analysis.tone.bins.join(" · ")}</strong></span>
+        <div className="grid gap-x-6 gap-y-1 tabular-nums text-muted sm:grid-cols-2">
+          <span>{t("analysis.meanTone")}: <strong className="font-semibold text-ink">{formatMean(analysis.tone.mean)}</strong></span>
+          <span>{t("analysis.analyzedPixels")}: <strong className="font-semibold text-ink">{analysis.tone.sampleCount}</strong></span>
+          <span className="sm:col-span-2">{t("analysis.toneDistribution")}: <strong className="font-semibold text-ink">{analysis.tone.bins.join(" · ")}</strong></span>
         </div>
       ) : (
-        <p className="mt-4 border-t border-stone-100 pt-4 text-xs text-stone-500">{t("analysis.unavailable")}</p>
+        <p className="text-muted">{t("analysis.unavailable")}</p>
       )}
     </article>
   );
@@ -248,8 +279,18 @@ type AppMessage = {
   role?: AssetRole;
 };
 
+const appMessageKinds: Record<AppMessageKey, StatusKind> = {
+  "projects.created": "success",
+  "projects.folderNotAvailable": "warning",
+  "projects.folderConnected": "success",
+  "images.consentDeclined": "warning",
+  "analysis.localFallbackNotice": "warning",
+  "analysis.imageSaved": "success",
+};
+
 export function App() {
   const { t, i18n } = useTranslation();
+  const { preference: themePreference, setPreference: setThemePreference } = useThemePreference();
   const [projectName, setProjectName] = useState("");
   const [appMessage, setAppMessage] = useState<AppMessage | null>(null);
   const [initializing, setInitializing] = useState(true);
@@ -575,185 +616,186 @@ export function App() {
     }
   }
 
+  const compositionFeedbackKind: StatusKind =
+    compositionFeedback?.kind === "geometry" || compositionFeedback?.kind === "validation"
+      ? "warning"
+      : compositionFeedback?.kind === "error" ? "failure" : "neutral";
+
+  const themeOptions: Array<SegmentedOption<ThemePreference>> = appearanceOptions.map((option) => ({
+    value: option.value,
+    label: t(option.labelKey),
+    icon: option.icon,
+  }));
+
   if (initializing) {
-    return <main className="grid min-h-screen place-items-center bg-stone-100 text-stone-600">{t("app.loading")}</main>;
+    return (
+      <main className="on-sheet grid min-h-screen place-items-center bg-canvas text-muted">
+        {t("app.loading")}
+      </main>
+    );
   }
 
   return (
-    <main className="min-h-screen bg-[radial-gradient(circle_at_top_right,_#eadfc9_0,_#f5f1e8_35rem)] text-stone-800">
-      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:py-12">
-        <header className="flex flex-col justify-between gap-5 border-b border-stone-300/70 pb-8 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-[10px] font-medium uppercase tracking-[0.25em] text-emerald-700">{t("app.eyebrow")}</p>
-            <h1 className="mt-3 text-4xl font-medium tracking-tight sm:text-5xl">
-              Line <span className="font-serif italic text-emerald-800">&</span> Tone
-            </h1>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-600">
-              {t("app.description")}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="sr-only" htmlFor="language-select">{t("app.language")}</label>
-            <select
-              id="language-select"
-              aria-label={t("app.language")}
-              value={i18n.resolvedLanguage ?? "en"}
-              onChange={(event) => void i18n.changeLanguage(event.target.value as SupportedLanguage)}
-              className="rounded-full border border-stone-300 bg-white px-3 py-2 text-xs text-stone-700"
-            >
-              {supportedLanguages.map((language) => (
-                <option key={language} value={language}>
-                  {t(languageNameKeys[language])}
-                </option>
-              ))}
-            </select>
-            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-              {t("app.localProcessing")}
-            </span>
-          </div>
-        </header>
+    <div className="min-h-screen bg-frame lg:grid lg:h-screen lg:grid-rows-[auto_minmax(0,1fr)]">
+      <header className="on-frame flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-[18px] py-2">
+        <h1 className="type-wordmark">
+          Line <span className="font-medium italic text-honey">&</span> Tone
+        </h1>
+        <p className="type-meta text-muted">{t("app.description")}</p>
+        <span className="grow" />
+        <span className="type-meta inline-flex items-center gap-[6px] text-muted">
+          <Icon icon={Lock} size={14} />
+          {t("app.localProcessing")}
+        </span>
+        <div className="w-[150px]">
+          <Select
+            id="language-select"
+            aria-label={t("app.language")}
+            value={i18n.resolvedLanguage ?? "en"}
+            onChange={(event) => void i18n.changeLanguage(event.target.value as SupportedLanguage)}
+          >
+            {supportedLanguages.map((language) => (
+              <option key={language} value={language}>
+                {t(languageNameKeys[language])}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <Segmented
+          label={t("app.appearance")}
+          labelHidden
+          value={themePreference}
+          options={themeOptions}
+          onChange={setThemePreference}
+        />
+      </header>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-          <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
-            <section className="rounded-2xl border border-stone-200 bg-white/80 p-5 shadow-sm">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">{t("projects.heading")}</p>
-              <form className="mt-4 flex gap-2" onSubmit={handleCreateProject}>
-                <input
-                  value={projectName}
-                  onChange={(event) => setProjectName(event.target.value)}
-                  aria-label={t("projects.name")}
-                  placeholder={t("projects.namePlaceholder")}
-                  className="min-w-0 flex-1 rounded-lg border border-stone-200 px-3 py-2 text-sm outline-none ring-emerald-600 focus:ring-2"
+      <div className="lg:grid lg:min-h-0 lg:grid-cols-[280px_minmax(0,1fr)]">
+        <aside className="on-frame grid min-w-0 grid-cols-1 content-start gap-5 px-[14px] pb-4 pt-1 lg:overflow-y-auto">
+          <section>
+            <p className="type-label px-1 text-muted">{t("projects.heading")}</p>
+            <form className="mt-2 flex items-center gap-2" onSubmit={handleCreateProject}>
+              <TextInput
+                value={projectName}
+                onChange={(event) => setProjectName(event.target.value)}
+                aria-label={t("projects.name")}
+                placeholder={t("projects.namePlaceholder")}
+              />
+              <IconButton
+                type="submit"
+                icon={Plus}
+                variant="secondary"
+                label={t("projects.create")}
+                tooltipAlign="end"
+              />
+            </form>
+            <div className="mt-3 grid gap-1">
+              {projects.length === 0 ? (
+                <p className="type-meta px-1 text-muted">{t("projects.none")}</p>
+              ) : projects.map((project) => (
+                <ProjectCard
+                  key={project.id}
+                  project={project}
+                  active={project.id === activeProject?.id}
+                  onSelect={() => void handleSelectProject(project)}
                 />
-                <button
-                  aria-label={t("projects.create")}
-                  title={t("projects.create")}
-                  className="rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-900"
-                  type="submit"
-                >
-                  +
-                </button>
-              </form>
-              <div className="mt-4 space-y-2">
-                {projects.length === 0 ? (
-                  <p className="text-xs leading-5 text-stone-500">{t("projects.none")}</p>
-                ) : projects.map((project) => (
-                  <ProjectCard
-                    key={project.id}
-                    project={project}
-                    active={project.id === activeProject?.id}
-                    onSelect={() => void handleSelectProject(project)}
-                  />
+              ))}
+            </div>
+          </section>
+          {activeProject && (
+            <nav aria-label={t("app.navigation")}>
+              <p className="type-label px-1 text-muted max-lg:sr-only">{t("app.navigation")}</p>
+              <div className="mt-2 grid gap-1 max-lg:mt-0 max-lg:flex max-lg:overflow-x-auto max-lg:p-[3px]">
+                {([
+                  ["step-images", "app.stepImages"],
+                  ["step-composition", "app.stepComposition"],
+                  ["step-tone-lab", "app.stepToneLab"],
+                  ["step-palette", "app.stepPalette"],
+                  ["step-paint-planning", "app.stepPaint"],
+                ] as const).map(([id, key]) => (
+                  <a
+                    key={id}
+                    href={`#${id}`}
+                    className="rounded-[14px] px-3 py-2 font-medium transition-colors duration-150 hover:bg-sunken max-lg:shrink-0 max-lg:whitespace-nowrap"
+                  >
+                    {t(key)}
+                  </a>
                 ))}
               </div>
-            </section>
-            {activeProject && (
-              <nav
-                aria-label={t("app.navigation")}
-                className="rounded-2xl border border-stone-200 bg-white/80 p-4 shadow-sm"
-              >
-                <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">
-                  {t("app.navigation")}
-                </p>
-                <div className="grid gap-1">
-                  {([
-                    ["step-images", "app.stepImages"],
-                    ["step-composition", "app.stepComposition"],
-                    ["step-tone-lab", "app.stepToneLab"],
-                    ["step-palette", "app.stepPalette"],
-                    ["step-paint-planning", "app.stepPaint"],
-                  ] as const).map(([id, key]) => (
-                    <a
-                      key={id}
-                      href={`#${id}`}
-                      className="rounded-lg px-3 py-2 text-sm text-stone-600 transition hover:bg-emerald-50 hover:text-emerald-900"
-                    >
-                      {t(key)}
-                    </a>
-                  ))}
-                </div>
-              </nav>
-            )}
-          </aside>
+            </nav>
+          )}
+        </aside>
 
-          <section className="space-y-6">
+        <main className="on-sheet min-w-0 rounded-t-sheet bg-canvas px-4 py-5 sm:px-8 sm:py-[30px] lg:overflow-y-auto lg:rounded-tr-none">
+          <div className="mx-auto grid max-w-[1120px] grid-cols-1 gap-8">
             {!activeProject ? (
-              <div className="rounded-2xl border border-dashed border-stone-300 bg-white/70 p-10 text-center">
-                <h2 className="text-lg font-semibold">{t("projects.startHeading")}</h2>
-                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-stone-500">
-                  {t("projects.startDescription")}
-                </p>
-              </div>
+              <ViewHeader
+                level={2}
+                title={t("projects.startHeading")}
+                lead={t("projects.startDescription")}
+                status={error && <StatusMessage kind="failure">{error}</StatusMessage>}
+              />
             ) : (
               <>
-                <section className="rounded-2xl border border-stone-200 bg-white/85 p-6 shadow-sm">
-                  <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-700">{t("projects.active")}</p>
-                      <h2 className="mt-2 text-2xl font-semibold">{activeProject.name}</h2>
-                      <p className="mt-2 text-sm text-stone-500">
-                        {t("projects.storage")}: {activeProject.storage.mode === "filesystem" ? t("projects.folder") : t("projects.fallback")}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
+                <ViewHeader
+                  level={2}
+                  eyebrow={t("projects.active")}
+                  title={activeProject.name}
+                  lead={`${t("projects.storage")}: ${
+                    activeProject.storage.mode === "filesystem" ? t("projects.folder") : t("projects.fallback")
+                  }`}
+                  actions={(
+                    <Button
+                      icon={FolderOpen}
                       onClick={() => void handleAttachDirectory()}
                       disabled={!directoryPickerAvailable()}
-                      className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {t("projects.attach")}
-                    </button>
-                  </div>
-                  {!directoryPickerAvailable() && (
-                    <p className="mt-4 text-xs text-amber-700">{t("projects.folderUnavailable")}</p>
+                    </Button>
                   )}
-                  {appMessage && (
-                    <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-                      {appMessage.role
-                        ? t(appMessage.key, { role: t(roleKey(appMessage.role)) })
-                        : t(appMessage.key)}
-                    </p>
-                  )}
-                  {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
-                </section>
-
-                <section
-                  id="step-images"
-                  aria-labelledby="images-heading"
-                  className="scroll-mt-6 rounded-2xl border border-stone-200 bg-white/85 p-6 shadow-sm"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-700">{t("analysis.imagesSectionEyebrow")}</p>
-                      <h2 id="images-heading" className="mt-2 text-xl font-semibold">{t("images.heading")}</h2>
-                      <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-500">
-                        {t("images.description")}
-                      </p>
+                  status={(
+                    <div className="grid justify-items-start gap-2">
+                      {!directoryPickerAvailable() && (
+                        <p className="type-meta text-muted">{t("projects.folderUnavailable")}</p>
+                      )}
+                      {appMessage && (
+                        <StatusMessage kind={appMessageKinds[appMessage.key]}>
+                          {appMessage.role
+                            ? t(appMessage.key, { role: t(roleKey(appMessage.role)) })
+                            : t(appMessage.key)}
+                        </StatusMessage>
+                      )}
+                      {error && <StatusMessage kind="failure">{error}</StatusMessage>}
                     </div>
-                    <span className="text-xs text-stone-500">
-                      {analysisStatus === "loading"
-                        ? progressLabel
-                        : analysisStatus === "ready" ? t("progress.analysisReady") : t("progress.ready")}
-                    </span>
-                  </div>
-                  <div className="mt-6 grid gap-4 md:grid-cols-2">
+                  )}
+                />
+
+                <Surface id="step-images" aria-labelledby="images-heading">
+                  <SectionHeader
+                    id="images-heading"
+                    title={t("images.heading")}
+                    description={t("images.description")}
+                    actions={(
+                      <StatusMessage>
+                        {analysisStatus === "loading"
+                          ? progressLabel
+                          : analysisStatus === "ready" ? t("progress.analysisReady") : t("progress.ready")}
+                      </StatusMessage>
+                    )}
+                  />
+                  <div className="mt-6 grid gap-6 md:grid-cols-2">
                     {(["reference", "artwork"] as const).map((role) => (
-                      <div key={role} className="rounded-xl border border-dashed border-stone-300 bg-stone-50 p-5 transition hover:border-emerald-400 hover:bg-emerald-50/50">
-                        <label className="group block cursor-pointer">
-                          <span className="block text-sm font-semibold">{t(roleUploadKey(role))}</span>
-                        <span className="mt-2 block text-xs leading-5 text-stone-500">{t("images.acceptedTypes")}</span>
-                        <span className="mt-4 inline-flex rounded-lg bg-emerald-800 px-3 py-2 text-xs font-semibold text-white group-hover:bg-emerald-900">
-                          {busyRole === role ? t("progress.processing") : t("images.choose")}
-                        </span>
-                        <input
-                          ref={inputRefs[role]}
-                          className="sr-only"
-                          type="file"
-                          accept="image/*"
+                      <div key={role} className="grid min-w-0 content-start gap-3">
+                        <DropZone
+                          title={t(roleUploadKey(role))}
+                          formats={`${t("images.dropHint")} ${t("images.acceptedTypes")}`}
+                          actionLabel={busyRole === role ? t("progress.processing") : t("images.choose")}
+                          rejectedMessage={`${t("images.unsupportedFile")} ${t("images.acceptedTypes")}`}
+                          accept={imageAccept}
                           disabled={busyRole !== null}
-                          onChange={(event) => void handleFile(role, event.target.files?.[0])}
+                          inputRef={inputRefs[role]}
+                          onFile={(file) => void handleFile(role, file)}
                         />
-                        </label>
                         <ProjectImagePreview
                           project={activeProject}
                           role={role}
@@ -763,40 +805,31 @@ export function App() {
                       </div>
                     ))}
                   </div>
-                </section>
+                </Surface>
 
-                <section
-                  id="step-composition"
-                  aria-labelledby="composition-heading"
-                  className="scroll-mt-6 rounded-2xl border border-stone-200 bg-white/85 p-6 shadow-sm"
-                >
-                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-700">{t("analysis.compositionEyebrow")}</p>
-                      <h2 id="composition-heading" className="mt-2 text-xl font-semibold">{t("composition.heading")}</h2>
-                      <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-500">
-                        {t("composition.description")}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => void handleSaveComposition()}
-                      disabled={validateCompositionPlan(compositionDraft).length > 0}
-                      className="rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {t("composition.save")}
-                    </button>
-                  </div>
-                  <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                    <label className="grid gap-1.5 text-xs font-medium text-stone-600">
-                      {t("composition.aspect")}
-                      <select
+                <Surface id="step-composition" aria-labelledby="composition-heading">
+                  <SectionHeader
+                    id="composition-heading"
+                    title={t("composition.heading")}
+                    description={t("composition.description")}
+                    actions={(
+                      <Button
+                        variant="primary"
+                        onClick={() => void handleSaveComposition()}
+                        disabled={validateCompositionPlan(compositionDraft).length > 0}
+                      >
+                        {t("composition.save")}
+                      </Button>
+                    )}
+                  />
+                  <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                    <Field label={t("composition.aspect")}>
+                      <Select
                         value={compositionDraft.aspect}
                         onChange={(event) => setCompositionDraft({
                           ...compositionDraft,
                           aspect: event.target.value as CompositionPlan["aspect"],
                         })}
-                        className="rounded-lg border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-800"
                       >
                         <option value="free">{t("composition.aspectFree")}</option>
                         <option value="1:1">{t("composition.aspectSquare")}</option>
@@ -805,17 +838,15 @@ export function App() {
                         <option value="16:9">{t("composition.aspectPanorama")}</option>
                         <option value="2:3">{t("composition.aspectPortrait")}</option>
                         <option value="custom">{t("composition.aspectCustom")}</option>
-                      </select>
-                    </label>
-                    <label className="grid gap-1.5 text-xs font-medium text-stone-600">
-                      {t("composition.grid")}
-                      <select
+                      </Select>
+                    </Field>
+                    <Field label={t("composition.grid")}>
+                      <Select
                         value={compositionDraft.grid.mode}
                         onChange={(event) => setCompositionDraft({
                           ...compositionDraft,
                           grid: { ...compositionDraft.grid, mode: event.target.value as GridMode },
                         })}
-                        className="rounded-lg border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-800"
                       >
                         <option value="thirds">{t("composition.gridThirds")}</option>
                         <option value="quarters">{t("composition.gridQuarters")}</option>
@@ -826,14 +857,11 @@ export function App() {
                         <option value="metric">{t("composition.gridMetric")}</option>
                         <option value="diagonals">{t("composition.gridDiagonals")}</option>
                         <option value="none">{t("composition.gridNone")}</option>
-                      </select>
-                    </label>
-                  </div>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <label className="grid gap-1.5 text-xs text-stone-600">
-                      {t("composition.width")}
-                      <input
-                        type="number"
+                      </Select>
+                    </Field>
+                    <Field label={t("composition.width")}>
+                      <NumberInput
+                        unit="cm"
                         min="0.1"
                         step="any"
                         value={compositionDraft.widthCm ?? ""}
@@ -841,13 +869,11 @@ export function App() {
                           ...compositionDraft,
                           widthCm: event.target.value === "" ? null : Number(event.target.value),
                         })}
-                        className="rounded-lg border border-stone-200 px-3 py-2.5 text-sm text-stone-800"
                       />
-                    </label>
-                    <label className="grid gap-1.5 text-xs text-stone-600">
-                      {t("composition.height")}
-                      <input
-                        type="number"
+                    </Field>
+                    <Field label={t("composition.height")}>
+                      <NumberInput
+                        unit="cm"
                         min="0.1"
                         step="any"
                         value={compositionDraft.heightCm ?? ""}
@@ -855,138 +881,98 @@ export function App() {
                           ...compositionDraft,
                           heightCm: event.target.value === "" ? null : Number(event.target.value),
                         })}
-                        className="rounded-lg border border-stone-200 px-3 py-2.5 text-sm text-stone-800"
                       />
-                    </label>
+                    </Field>
                   </div>
-                  <div className="mt-4 rounded-xl border border-emerald-100 bg-emerald-50/50 p-4">
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <label className="grid gap-1.5 text-xs text-stone-600">
-                        {t("composition.frameMode")}
-                        <select
-                          value={compositionDraft.crop.mode}
-                          onChange={(event) => {
-                            const mode = event.target.value as CompositionPlan["crop"]["mode"];
-                            setCompositionDraft({
-                              ...compositionDraft,
-                              crop: {
-                                ...compositionDraft.crop,
-                                mode,
-                                scale: mode === "crop"
-                                  ? Math.min(1, compositionDraft.crop.scale)
-                                  : Math.max(1, compositionDraft.crop.scale),
-                              },
-                            });
-                          }}
-                          className="rounded-lg border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-800"
-                        >
-                          <option value="crop">{t("composition.modeCrop")}</option>
-                          <option value="canvas">{t("composition.modeCanvas")}</option>
-                        </select>
-                      </label>
-                      <label className="grid gap-1.5 text-xs text-stone-600">
-                        <span className="flex justify-between gap-2">
-                          <span>{t("composition.frameScale")}</span>
-                          <span>{Math.round(compositionDraft.crop.scale * 100)}%</span>
-                        </span>
-                        <input
-                          type="range"
-                          min={compositionDraft.crop.mode === "crop" ? 0.25 : 1}
-                          max={compositionDraft.crop.mode === "crop" ? 1 : 2.5}
-                          step="0.01"
-                          value={compositionDraft.crop.scale}
-                          aria-label={t("composition.frameScale")}
-                          onChange={(event) => setCompositionDraft({
-                            ...compositionDraft,
-                            crop: { ...compositionDraft.crop, scale: Number(event.target.value) },
-                          })}
-                          className="accent-emerald-700"
-                        />
-                      </label>
-                      <p className="self-end text-xs leading-5 text-stone-500">
-                        {t("composition.frameHelp")}
-                      </p>
+                  <div className="mt-6 grid gap-4 border-t border-line pt-5">
+                    <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+                      <Segmented
+                        label={t("composition.frameMode")}
+                        value={compositionDraft.crop.mode}
+                        options={[
+                          { value: "crop", label: t("composition.modeCrop") },
+                          { value: "canvas", label: t("composition.modeCanvas") },
+                        ]}
+                        onChange={(mode) => setCompositionDraft({
+                          ...compositionDraft,
+                          crop: {
+                            ...compositionDraft.crop,
+                            mode,
+                            scale: mode === "crop"
+                              ? Math.min(1, compositionDraft.crop.scale)
+                              : Math.max(1, compositionDraft.crop.scale),
+                          },
+                        })}
+                      />
+                      <p className="type-meta max-w-[48ch] pb-1 text-muted">{t("composition.frameHelp")}</p>
                     </div>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                      <label className="grid gap-1.5 text-xs text-stone-600">
-                        <span className="flex justify-between gap-2">
-                          <span>{t("composition.horizontalOffset")}</span>
-                          <span>{Math.round(compositionDraft.crop.offsetX * 100)}%</span>
-                        </span>
-                        <input
-                          type="range"
-                          min="-1"
-                          max="1"
-                          step="0.01"
-                          value={compositionDraft.crop.offsetX}
-                          aria-label={t("composition.horizontalOffset")}
-                          onChange={(event) => setCompositionDraft({
-                            ...compositionDraft,
-                            crop: { ...compositionDraft.crop, offsetX: Number(event.target.value) },
-                          })}
-                          className="accent-emerald-700"
-                        />
-                      </label>
-                      <label className="grid gap-1.5 text-xs text-stone-600">
-                        <span className="flex justify-between gap-2">
-                          <span>{t("composition.verticalOffset")}</span>
-                          <span>{Math.round(compositionDraft.crop.offsetY * 100)}%</span>
-                        </span>
-                        <input
-                          type="range"
-                          min="-1"
-                          max="1"
-                          step="0.01"
-                          value={compositionDraft.crop.offsetY}
-                          aria-label={t("composition.verticalOffset")}
-                          onChange={(event) => setCompositionDraft({
-                            ...compositionDraft,
-                            crop: { ...compositionDraft.crop, offsetY: Number(event.target.value) },
-                          })}
-                          className="accent-emerald-700"
-                        />
-                      </label>
+                    <div className="grid gap-x-6 gap-y-4 xl:grid-cols-3">
+                      <Slider
+                        label={t("composition.frameScale")}
+                        min={compositionDraft.crop.mode === "crop" ? 0.25 : 1}
+                        max={compositionDraft.crop.mode === "crop" ? 1 : 2.5}
+                        step={0.01}
+                        defaultValue={frameDefaults.scale}
+                        value={compositionDraft.crop.scale}
+                        onChange={(scale) => setCompositionDraft({
+                          ...compositionDraft,
+                          crop: { ...compositionDraft.crop, scale },
+                        })}
+                      />
+                      <Slider
+                        label={t("composition.horizontalOffset")}
+                        min={-1}
+                        max={1}
+                        step={0.01}
+                        defaultValue={frameDefaults.offsetX}
+                        value={compositionDraft.crop.offsetX}
+                        onChange={(offsetX) => setCompositionDraft({
+                          ...compositionDraft,
+                          crop: { ...compositionDraft.crop, offsetX },
+                        })}
+                      />
+                      <Slider
+                        label={t("composition.verticalOffset")}
+                        min={-1}
+                        max={1}
+                        step={0.01}
+                        defaultValue={frameDefaults.offsetY}
+                        value={compositionDraft.crop.offsetY}
+                        onChange={(offsetY) => setCompositionDraft({
+                          ...compositionDraft,
+                          crop: { ...compositionDraft.crop, offsetY },
+                        })}
+                      />
                     </div>
                   </div>
                   {compositionDraft.grid.mode === "custom" && (
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                      <label className="grid gap-1.5 text-xs text-stone-600">
-                        {t("composition.columns")}
-                        <input
-                          type="number"
-                          min="1"
-                          max="100"
-                          step="1"
-                          value={compositionDraft.grid.columns}
-                          onChange={(event) => setCompositionDraft({
-                            ...compositionDraft,
-                            grid: { ...compositionDraft.grid, columns: Number(event.target.value) },
-                          })}
-                          className="rounded-lg border border-stone-200 px-3 py-2.5 text-sm text-stone-800"
-                        />
-                      </label>
-                      <label className="grid gap-1.5 text-xs text-stone-600">
-                        {t("composition.rows")}
-                        <input
-                          type="number"
-                          min="1"
-                          max="100"
-                          step="1"
-                          value={compositionDraft.grid.rows}
-                          onChange={(event) => setCompositionDraft({
-                            ...compositionDraft,
-                            grid: { ...compositionDraft.grid, rows: Number(event.target.value) },
-                          })}
-                          className="rounded-lg border border-stone-200 px-3 py-2.5 text-sm text-stone-800"
-                        />
-                      </label>
+                    <div className="mt-5 flex flex-wrap gap-x-6 gap-y-4">
+                      <Stepper
+                        label={t("composition.columns")}
+                        min={1}
+                        max={100}
+                        value={compositionDraft.grid.columns}
+                        onChange={(columns) => setCompositionDraft({
+                          ...compositionDraft,
+                          grid: { ...compositionDraft.grid, columns },
+                        })}
+                      />
+                      <Stepper
+                        label={t("composition.rows")}
+                        min={1}
+                        max={100}
+                        value={compositionDraft.grid.rows}
+                        onChange={(rows) => setCompositionDraft({
+                          ...compositionDraft,
+                          grid: { ...compositionDraft.grid, rows },
+                        })}
+                      />
                     </div>
                   )}
                   {compositionDraft.grid.mode === "metric" && (
-                    <label className="mt-4 grid max-w-sm gap-1.5 text-xs text-stone-600">
-                      {t("composition.cell")}
-                      <input
-                        type="number"
+                    <Field label={t("composition.cell")} className="mt-5 max-w-sm">
+                      <NumberInput
+                        unit="cm"
                         min="0.1"
                         step="any"
                         value={compositionDraft.grid.cellCm ?? ""}
@@ -997,21 +983,13 @@ export function App() {
                             cellCm: event.target.value === "" ? null : Number(event.target.value),
                           },
                         })}
-                        className="rounded-lg border border-stone-200 px-3 py-2.5 text-sm text-stone-800"
                       />
-                    </label>
+                    </Field>
                   )}
-                  <p
-                    role="status"
-                    className={`mt-4 text-xs leading-5 ${
-                      compositionFeedback?.kind === "geometry" || compositionFeedback?.kind === "validation"
-                        ? "text-amber-700"
-                        : compositionFeedback?.kind === "error" ? "text-red-700" : "text-stone-500"
-                    }`}
-                  >
-                    {getCompositionFeedbackText()}
-                  </p>
-                  <div className="mt-5 grid gap-4 md:grid-cols-2">
+                  <div className="mt-5">
+                    <StatusMessage kind={compositionFeedbackKind}>{getCompositionFeedbackText()}</StatusMessage>
+                  </div>
+                  <div className="mt-5 grid gap-6 md:grid-cols-2">
                     {(["reference", "artwork"] as const).map((role) => (
                       <CompositionPreview
                         key={`${role}-${assets.find((asset) => asset.role === role)?.id ?? "empty"}`}
@@ -1022,38 +1000,27 @@ export function App() {
                       />
                     ))}
                   </div>
-                </section>
+                </Surface>
 
-                <section
-                  id="step-analysis"
-                  aria-labelledby="analysis-heading"
-                  className="scroll-mt-6 rounded-2xl border border-stone-200 bg-white/85 p-6 shadow-sm"
-                >
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-700">{t("analysis.eyebrow")}</p>
-                    <h2 id="analysis-heading" className="mt-2 text-xl font-semibold">{t("analysis.heading")}</h2>
-                  </div>
-                  <div className="mt-5 grid gap-4 md:grid-cols-2">
+                <Surface id="step-analysis" aria-labelledby="analysis-heading">
+                  <SectionHeader id="analysis-heading" title={t("analysis.heading")} />
+                  <div className="mt-5 divide-y divide-line">
                     {assets.length === 0 ? (
-                      <p className="text-sm text-stone-500">{t("analysis.empty")}</p>
+                      <p className="text-muted">{t("analysis.empty")}</p>
                     ) : assets.map((asset) => (
                       <AssetCard key={asset.id} asset={asset} analysis={analyses[asset.id]} />
                     ))}
                   </div>
-                </section>
+                </Surface>
 
-                <section
-                  id="step-tone-lab"
-                  aria-labelledby="tone-lab-heading"
-                  className="scroll-mt-6 rounded-2xl border border-stone-200 bg-white/85 p-6 shadow-sm"
-                >
+                <Surface id="step-tone-lab" aria-labelledby="tone-lab-heading">
                   <ToneLab
                     project={activeProject}
                     assets={assets}
                     analyses={analyses}
                     client={clientRef.current}
                   />
-                </section>
+                </Surface>
 
                 <PaletteWorkspace
                   key={`${activeProject.id}:${assets.map((asset) => `${asset.role}:${asset.id}`).sort().join("|")}`}
@@ -1068,9 +1035,9 @@ export function App() {
                 />
               </>
             )}
-          </section>
-        </div>
+          </div>
+        </main>
       </div>
-    </main>
+    </div>
   );
 }

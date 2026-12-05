@@ -1,5 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Download } from "lucide-react";
+import {
+  Button,
+  Field,
+  Heading,
+  Mount,
+  SectionHeader,
+  Segmented,
+  Select,
+  StatusMessage,
+  Surface,
+  Swatch,
+  Switch,
+} from "../../ui";
 import type {
   AssetRole,
   CompositionPlan,
@@ -103,23 +117,18 @@ function PaletteCanvas({
 
   return (
     <>
-      <div className="relative grid place-items-center overflow-hidden bg-stone-100">
+      <Mount className="grid place-items-center p-3">
         <canvas
           ref={canvasRef}
           role="img"
           aria-label={label}
           className="block h-auto max-h-80 w-full object-contain"
         />
-      </div>
-      <div className="flex justify-end border-t border-stone-100 px-3 py-2">
-        <button
-          type="button"
-          onClick={handleDownload}
-          aria-label={downloadLabel}
-          className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
-        >
+      </Mount>
+      <div className="flex justify-end">
+        <Button icon={Download} onClick={handleDownload} aria-label={downloadLabel}>
           {t("palette.download")}
-        </button>
+        </Button>
       </div>
     </>
   );
@@ -345,170 +354,130 @@ export function PaletteWorkspace({
     clearPalette();
   }
 
+  const hasAsset = (role: AssetRole) => assets.some((asset) => asset.role === role);
+  const colorShare = (pixelCount: number) => (
+    <>
+      {percentage(pixelCount, (palette?.width ?? 1) * (palette?.height ?? 1), i18n.language)}
+      {" · "}{pixelCount.toLocaleString(i18n.language)} {t("palette.pixels")}
+    </>
+  );
+
   return (
     <>
-      <section
-        id="step-palette"
-        aria-labelledby="palette-heading"
-        className="rounded-2xl border border-stone-200 bg-white/85 p-6 shadow-sm"
-      >
-      <div>
-        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-700">
-          {t("palette.eyebrow")}
-        </p>
-        <h2 id="palette-heading" className="mt-2 text-xl font-semibold">
-          {t("palette.heading")}
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-500">
-          {t("palette.description")}
-        </p>
-      </div>
+      <Surface id="step-palette" aria-labelledby="palette-heading">
+        <SectionHeader
+          id="palette-heading"
+          title={t("palette.heading")}
+          description={t("palette.description")}
+        />
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-        <label className="grid gap-1.5 text-xs font-medium text-stone-600">
-          {t("palette.source")}
-          <select
+        <div className="mt-6 flex flex-wrap items-end gap-x-6 gap-y-4">
+          <Segmented
+            label={t("palette.source")}
             value={sourceRole}
-            onChange={(event) => handleSourceChange(event.target.value as AssetRole)}
             disabled={busy}
-            className="rounded-lg border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-800 disabled:opacity-60"
-          >
-            <option value="reference" disabled={!assets.some((asset) => asset.role === "reference")}>
-              {t("roles.reference")}
-            </option>
-            <option value="artwork" disabled={!assets.some((asset) => asset.role === "artwork")}>
-              {t("roles.artwork")}
-            </option>
-          </select>
-        </label>
-        <label className="grid gap-1.5 text-xs font-medium text-stone-600">
-          {t("palette.colors")}
-          <select
-            value={requestedColors}
-            onChange={(event) => handlePaletteSizeChange(Number(event.target.value) as PaletteSize)}
-            disabled={busy}
-            className="rounded-lg border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-800 disabled:opacity-60"
-          >
-            {paletteSizes.map((size) => (
-              <option key={size} value={size}>{t("palette.colorCount", { count: size })}</option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          onClick={() => void handleExtractPalette()}
-          disabled={!selectedAsset || !client || busy}
-          className="rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {busy ? t("palette.making") : t("palette.make")}
-        </button>
-      </div>
-
-      {!selectedAsset && (
-        <p role="status" className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          {t("palette.uploadRequired")}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          {error}
-        </p>
-      )}
-      <p role="status" aria-live="polite" className="mt-4 min-h-5 text-xs text-stone-500">
-        {status}
-      </p>
-      {persistenceStatus && (
-        <p role="status" aria-live="polite" className="mt-1 text-xs text-stone-500">
-          {persistenceStatus}
-        </p>
-      )}
-
-      {palette && (
-        <div className="mt-5 space-y-6">
-          <div className="flex flex-col justify-between gap-3 border-t border-stone-100 pt-5 sm:flex-row sm:items-center">
-            <p className="text-xs leading-5 text-stone-500">
-              {t("palette.sizeHelp")}
-            </p>
-            <label className="inline-flex items-center gap-2 text-sm text-stone-700">
-              <input
-                type="checkbox"
-                checked={showContours}
-                onChange={(event) => onPreferencesChange({ showContours: event.target.checked })}
-                className="size-4 accent-emerald-800"
-              />
-              {t("palette.showContours")}
-            </label>
-          </div>
-
-          <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-            {palette.colors.map((color) => (
-              <li
-                key={color.number}
-                className="flex min-w-0 items-center gap-3 rounded-lg border border-stone-200 bg-white p-3"
-              >
-                <span
-                  aria-hidden="true"
-                  className="size-9 shrink-0 rounded-md border border-black/10"
-                  style={{ backgroundColor: color.hex }}
-                />
-                <span className="min-w-0 text-xs leading-5 text-stone-700">
-                  <strong className="block">{color.number} · {color.hex}</strong>
-                  <span>
-                    {percentage(color.pixelCount, palette.width * palette.height, i18n.language)}
-                    {" · "}{color.pixelCount.toLocaleString(i18n.language)} {t("palette.pixels")}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ol>
-
-          <figure className="overflow-hidden rounded-xl border border-stone-200 bg-white">
-            <figcaption className="border-b border-stone-100 px-4 py-3 text-sm font-semibold text-stone-800">
-              {t("palette.numberedMap")}
-            </figcaption>
-            <PaletteCanvas
-              palette={palette}
-              composition={composition}
-              label={t("palette.numberedMapAlt", { count: palette.colors.length })}
-              showContours={showContours}
-              downloadFilename="szamozott-szinpaletta.png"
-              downloadLabel={t("palette.downloadNumbered")}
-              onDownloadError={setError}
-            />
-          </figure>
-
-          <div>
-            <h3 className="text-base font-semibold text-stone-800">{t("palette.perColorMaps")}</h3>
-            <p className="mt-1 text-xs leading-5 text-stone-500">
-              {t("palette.perColorDescription")}
-            </p>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {palette.colors.map((color) => (
-                <figure key={color.number} className="overflow-hidden rounded-xl border border-stone-200 bg-white">
-                  <figcaption className="px-3 py-3 text-xs leading-5 text-stone-700">
-                    <strong className="block">{color.number} · {color.hex}</strong>
-                    <span>
-                      {percentage(color.pixelCount, palette.width * palette.height, i18n.language)}
-                      {" · "}{color.pixelCount.toLocaleString(i18n.language)} {t("palette.pixels")}
-                    </span>
-                  </figcaption>
-                  <PaletteCanvas
-                    palette={palette}
-                    composition={composition}
-                    colorNumber={color.number}
-                    label={t("palette.perColorMapAlt", { number: color.number })}
-                    showContours={showContours}
-                    downloadFilename={`palettaszin-${String(color.number).padStart(2, "0")}-${color.hex.slice(1).toUpperCase()}.png`}
-                    downloadLabel={t("palette.downloadColor", { number: color.number })}
-                    onDownloadError={setError}
-                  />
-                </figure>
+            options={[
+              { value: "reference", label: t("roles.reference"), disabled: !hasAsset("reference") },
+              { value: "artwork", label: t("roles.artwork"), disabled: !hasAsset("artwork") },
+            ]}
+            onChange={handleSourceChange}
+          />
+          <Field label={t("palette.colors")} className="w-[190px] max-w-full">
+            <Select
+              value={requestedColors}
+              onChange={(event) => handlePaletteSizeChange(Number(event.target.value) as PaletteSize)}
+              disabled={busy}
+            >
+              {paletteSizes.map((size) => (
+                <option key={size} value={size}>{t("palette.colorCount", { count: size })}</option>
               ))}
+            </Select>
+          </Field>
+          <Button
+            variant="primary"
+            onClick={() => void handleExtractPalette()}
+            disabled={!selectedAsset || !client}
+            busy={busy}
+          >
+            {busy ? t("palette.making") : t("palette.make")}
+          </Button>
+        </div>
+
+        <div className="mt-4 grid gap-2">
+          {!selectedAsset && <StatusMessage kind="warning">{t("palette.uploadRequired")}</StatusMessage>}
+          {error && <StatusMessage kind="failure">{error}</StatusMessage>}
+          <StatusMessage>{status}</StatusMessage>
+          {persistenceStatus && <StatusMessage>{persistenceStatus}</StatusMessage>}
+        </div>
+
+        {palette && (
+          <div className="mt-6 grid gap-6 border-t border-line pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+              <p className="type-meta max-w-[64ch] text-muted">{t("palette.sizeHelp")}</p>
+              <Switch
+                label={t("palette.showContours")}
+                checked={showContours}
+                onChange={(checked) => onPreferencesChange({ showContours: checked })}
+              />
+            </div>
+
+            <ol className="grid gap-x-6 border-t border-line sm:grid-cols-2 lg:grid-cols-3">
+              {palette.colors.map((color) => (
+                <li key={color.number} className="flex min-w-0 items-center gap-3 border-b border-line py-2">
+                  <Swatch size="lg" color={color.hex} />
+                  <span className="min-w-0 tabular-nums">
+                    <strong className="block font-semibold">{color.number} · {color.hex}</strong>
+                    <span className="type-meta text-muted">{colorShare(color.pixelCount)}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+
+            <figure className="grid min-w-0 gap-3">
+              <figcaption>
+                <Heading level={3}>{t("palette.numberedMap")}</Heading>
+              </figcaption>
+              <PaletteCanvas
+                palette={palette}
+                composition={composition}
+                label={t("palette.numberedMapAlt", { count: palette.colors.length })}
+                showContours={showContours}
+                downloadFilename="szamozott-szinpaletta.png"
+                downloadLabel={t("palette.downloadNumbered")}
+                onDownloadError={setError}
+              />
+            </figure>
+
+            <div className="border-t border-line pt-5">
+              <Heading level={3}>{t("palette.perColorMaps")}</Heading>
+              <p className="mt-1 text-muted">{t("palette.perColorDescription")}</p>
+              <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {palette.colors.map((color) => (
+                  <figure key={color.number} className="grid min-w-0 content-start gap-2">
+                    <figcaption className="flex min-w-0 items-center gap-3">
+                      <Swatch color={color.hex} />
+                      <span className="min-w-0 tabular-nums">
+                        <strong className="block font-semibold">{color.number} · {color.hex}</strong>
+                        <span className="type-meta text-muted">{colorShare(color.pixelCount)}</span>
+                      </span>
+                    </figcaption>
+                    <PaletteCanvas
+                      palette={palette}
+                      composition={composition}
+                      colorNumber={color.number}
+                      label={t("palette.perColorMapAlt", { number: color.number })}
+                      showContours={showContours}
+                      downloadFilename={`palettaszin-${String(color.number).padStart(2, "0")}-${color.hex.slice(1).toUpperCase()}.png`}
+                      downloadLabel={t("palette.downloadColor", { number: color.number })}
+                      onDownloadError={setError}
+                    />
+                  </figure>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
-      )}
-      </section>
+        )}
+      </Surface>
       <PaintPlanningWorkspace
         project={project}
         palette={palette}

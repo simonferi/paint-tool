@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { chooseOption, expect, test } from "./fixtures";
 
 test("imports a versioned bundled catalog into the local inventory", async ({ page }) => {
   page.on("dialog", async (dialog) => {
@@ -42,7 +42,7 @@ test("imports a versioned bundled catalog into the local inventory", async ({ pa
   await expect(page.locator("ul").getByText("Example only · Synthetic format example", { exact: true })).toBeVisible();
   await expect(page.getByText("csak HEX").first()).toBeVisible();
 
-  await page.getByLabel("Keverési modell").selectOption("kubelka-munk");
+  await chooseOption(page, "Keverési modell", /Kubelka/);
   await expect(page.getByText("Ebben a projektben nincs kompatibilis spektrális reflexiós adatú festék.")).toHaveCount(4);
 });
 
@@ -105,13 +105,13 @@ test("edits the local paint inventory, saves mixing notes, and estimates consump
   await expect(page.getByText("A festék adatai elmentve.")).toBeVisible();
 
   await page.getByLabel("Teljes tervezett festékmennyiség").fill("10");
-  await page.getByLabel("Keverési modell").selectOption("kubelka-munk");
+  await chooseOption(page, "Keverési modell", /Kubelka/);
   await expect(page.getByText("CIEDE2000 ΔE00:")).toHaveCount(4);
   await expect(page.getByText(/Optikai adatok eredete:.*Test instrument reading/).first()).toBeVisible();
-  await page.getByLabel("Mennyiség egysége").selectOption("ml");
+  await chooseOption(page, "Mennyiség egysége", "milliliter (ml)");
   await expect(page.getByText(/A fizikai milliliteres bontáshoz minden receptbeli festék sűrűsége szükséges/).first()).toBeVisible();
-  await page.getByLabel("Keverési modell").selectOption("rgb");
-  await page.getByLabel("Mennyiség egysége").selectOption("g");
+  await chooseOption(page, "Keverési modell", /RGB/);
+  await chooseOption(page, "Mennyiség egysége", "gramm (g)");
 
   const note = "Próbakeverés után szükség esetén kevés okkert adj hozzá.";
   await page.getByLabel("Keverési jegyzet a 1. színhez").fill(note);
@@ -136,7 +136,7 @@ test("edits the local paint inventory, saves mixing notes, and estimates consump
   await page.getByRole("button", { name: "Festék mentése" }).click();
   await expect(page.locator("ul").getByText("Műhely · Titánfehér", { exact: true })).toBeVisible();
 
-  await page.getByLabel("Mennyiség egysége").selectOption("ml");
+  await chooseOption(page, "Mennyiség egysége", "milliliter (ml)");
   await expect(page.getByRole("table").nth(0).getByText(/ml$/).first()).toBeVisible();
   await page.reload();
   await expect(page.locator("ul").getByText("Műhely · Titánfehér", { exact: true })).toBeVisible();

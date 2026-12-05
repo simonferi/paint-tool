@@ -1,440 +1,216 @@
-# Paint Tool Design Manual
+# Line & Tone design manual
 
-This is the practical UI/UX baseline for the active Vite/React application in
-`src/`. It translates the product intent in the [PRD](PRD.md) and the
-workspace rules in [workspace and localization](specs/workspace-and-localization.md)
-into decisions that can be implemented consistently. It is a design constraint
-for new work, not a request for a broad visual rewrite.
+This manual defines how the Line & Tone workspace looks and how its controls behave. It is the reference for every interface change: when the manual and the code disagree, one of them is wrong and gets fixed.
 
-## 1. Product UX principles
+## 1. Character
 
-1. **Guide a painting decision, not a data-entry marathon.** The product
-   supports the sequence image → composition → tone → palette/maps → paint
-   plan. Keep the next useful action obvious.
-2. **One primary question per view.** A section may contain supporting data,
-   but never make upload, crop, analysis, map export, and paint inventory look
-   equally important.
-3. **Show the visual evidence first.** Images, frames, swatches, maps, and
-   comparisons precede measurements and advanced metadata.
-4. **Progressive disclosure beats simultaneous completeness.** Defaults should
-   be useful; advanced controls, provenance, and model assumptions should be
-   available without dominating the workspace.
-5. **Be explicit about uncertainty.** RGB mixing, tone variants, area
-   percentages, and consumption are screen-based estimates. Physical-model
-   results must expose their assumptions and provenance.
-6. **Preserve the artist's source.** Framing and guides are non-destructive;
-   never imply that the uploaded image was edited.
-7. **Local-first is visible, not noisy.** Show local processing/storage as a
-   concise status and explain fallback or permission problems at the point of
-   impact.
-8. **Calm, consistent, and inspectable.** Use a restrained warm neutral
-   canvas, one green action color, predictable spacing, and stable labels.
+The interface borrows from printed travel and exhibition posters: a few confident colour blocks, sheets of warm paper, type with a clear order of size, and one bright signal colour. Five rules follow from that.
 
-### Current implementation audit
+1. **Paper on paper, not effects.** Fills are solid. Each section is a sheet of paper lying on the page: it has an edge and casts a soft shadow, so its boundary is visible on every side. No gradients, no blur, no glass, no glow.
+2. **A frame and a sheet.** Application chrome (wordmark, project, language, appearance, workflow navigation) lives on a dark *frame*. Work lives on a paper *sheet* set into the frame. The boundary between the two is the strongest edge on the screen.
+3. **One sun per poster.** Vermilion marks the single primary action of a view and the place you are in the workflow. Nothing else is vermilion.
+4. **The painting is the only picture.** The chrome never competes with the user's images: no decorative illustration, no tinted panels behind images, and images and maps always sit on a neutral grey mount.
+5. **Calm density.** Controls are compact enough to keep a task on one screen and large enough to hit without aiming.
 
-The current UI already has a useful foundation: a warm neutral canvas, a
-sticky project/navigation rail, workflow anchors, localized labels, semantic
-sections, canvas previews, and status messages. The main UX risks are the
-single long scrolling page, many nested cards, multiple competing status
-messages, all analysis and map outputs being visible at once, and controls
-that look equally prominent whether they are primary or advanced. The migration
-below addresses hierarchy before changing domain behavior.
+## 2. Colour
 
-## 2. Information hierarchy and workflow
+### 2.1 Roles
 
-Use this order in every project:
+Every colour in the interface is a token with a role. Components use tokens only; a raw colour value in a component is a defect.
 
-1. **Project context:** project name, storage mode, local-processing status,
-   save/error feedback.
-2. **Images:** reference (required) and work in progress (optional), with
-   complete-image previews and dimensions.
-3. **Composition:** planned dimensions/aspect ratio, crop or canvas operation,
-   guides, and two-up preview.
-4. **Tone review:** original versus selected tone variant, with a short
-   interpretation and metrics on demand.
-5. **Palette and maps:** source, color count, generate action, numbered map,
-   then selectable per-color maps and exports.
-6. **Paint planning:** inventory, recipe method, suggestions, notes, and
-   quantity estimates.
+| Token | Role | Light | Dark |
+| --- | --- | --- | --- |
+| `frame` | application chrome background | `#1f3d3a` | `#0d1312` |
+| `frame-hover` | hovered item on the frame | `#2b4d49` | `#18211f` |
+| `on-frame` | text and icons on the frame | `#f3ead6` | `#efe6cf` |
+| `on-frame-muted` | secondary text on the frame | `#b7c5b9` | `#9fab9f` |
+| `frame-line` | outlines on the frame | `#4f6f69` | `#55625c` |
+| `canvas` | the sheet: page background of the working area | `#f1e8d5` | `#141c1b` |
+| `surface` | a section or panel on the sheet | `#f9f3e6` | `#1b2523` |
+| `raised` | fields, dialogs, the selected item | `#fffcf3` | `#24302d` |
+| `sunken` | wells, hover fills, the segmented-control track | `#e6dcc5` | `#0f1615` |
+| `matte` | mount behind images and maps (neutral, no hue) | `#d9d9d9` | `#1f1f1f` |
+| `ink` | text and icons | `#172321` | `#efe6cf` |
+| `muted` | secondary text | `#535d55` | `#a8ae9f` |
+| `subtle` | disabled text, never body text | `#8d8a7a` | `#6c756d` |
+| `line` | dividers and surface borders | `#dccfb4` | `#2c3936` |
+| `line-control` | the quiet outline of controls, tags, swatches, dialogs and option lists | `#c4bba8` | `#46534f` |
+| `line-strong` | marks that must be perceivable: a hovered control's outline, the knob of a switched-off switch, a drop zone's dashes | `#7d7561` | `#6e7a72` |
+| `accent` | fill of the primary action and the current-step marker | `#c8401f` | `#e8603a` |
+| `accent-hover` | hovered primary action | `#a83216` | `#f47a55` |
+| `accent-text` | accent used as text or as the focus ring | `#a83216` | `#ff9272` |
+| `on-accent` | text on the accent fill | `#fffaf0` | `#1c0a04` |
+| `accent-soft` | quiet highlight behind accent-related content | `#f8dccf` | `#43201a` |
+| `strong` | fill of selected and switched-on states | `#1f3d3a` | `#efe6cf` |
+| `on-strong` | text on the strong fill | `#f9f3e6` | `#141c1b` |
+| `success` / `success-soft` | completed operations | `#2f6b45` / `#dcebd6` | `#7fc48f` / `#17301f` |
+| `warning` / `warning-soft` | missing input, approximations | `#7a5200` / `#f6e2ae` | `#e6b655` / `#35290f` |
+| `danger` / `danger-soft` | failures, destructive actions | `#a3223a` / `#f6d9d8` | `#ff8fa0` / `#3d1a22` |
+| `honey` | decoration only (the wordmark ampersand) | `#e0a93b` | `#e6b655` |
+| `overlay` / `overlay-edge` | guides drawn on top of an image (same in both themes) | `#fffef6` / `#161c18` | `#fffef6` / `#161c18` |
 
-Each step has:
+### 2.2 Rules
 
-- a numbered heading and a one-sentence purpose;
-- one primary action;
-- a visible state (`Not started`, `Ready`, `Working`, `Needs attention`, or
-  `Complete`);
-- a compact summary when the step is collapsed or revisited.
+- **Vermilion budget.** `accent` fills exactly two things: the one primary button of a view and the marker of the current workflow step. Links, selection, toggles and tabs do not use it as a fill.
+- **Selected is dark, not bright.** A chosen segment, a switched-on switch and a slider's filled track use `strong`. A selected list item uses the `raised` fill with the control outline and heavier text.
+- **On the frame, the frame's tokens apply.** Anything placed on the frame reads `on-frame` for text and `frame-line` for outlines. Something that opens from the frame onto its own surface — an option list, a dialog — uses the sheet's tokens again. The current step is a paper chip (`raised` with dark text) holding the vermilion marker; vermilion never sits directly on the frame.
+- **Status colours carry status only.** `success`, `warning` and `danger` appear in status messages, field errors and destructive buttons, always with an icon or a word. `danger` is never the fill or the outline of a button.
+- **Outlines are quiet.** No outline is drawn in the text colour. A control is recognised by its label, fill and shape; its outline is a thin grey line that only finishes the shape.
+- **Honey is not a status.** It decorates the wordmark and nothing else.
+- **Meaning never depends on colour alone.** Every state also differs by text, icon, weight, outline or position.
 
-Do:
+### 2.3 Contrast
 
-- Keep the order aligned with the [PRD workflow](PRD.md#5-primary-user-workflow).
-- Let users revisit any completed step without losing context.
-- Surface dependencies (“Upload a reference image first”) beside the blocked
-  action.
-- Keep saved settings and generated results visually distinct.
+Measured per theme and enforced by an automated check over the token values:
 
-Don't:
+- body text (`ink`, `muted`, `accent-text`, `success`, `warning`, `danger`) on `canvas`, `surface`, `raised` and `sunken`: at least 4.5:1, and `ink` at least 7:1;
+- `on-accent` on `accent` and `accent-hover`, `on-frame-muted` on `frame`: at least 4.5:1; `on-strong` on `strong` and `on-frame` on `frame`: at least 7:1;
+- `line-strong`, `accent` and `strong` against the four sheet backgrounds: at least 3:1. These carry every state indicator: the filled part of a switch, slider or segmented control, the check mark, the switch knob and the focus ring.
+- `line-control` against `canvas`, `surface` and `raised`: at least 1.5:1 and deliberately below 3:1. It is never the only sign that a control exists or of the state it is in.
 
-- Put paint inventory before the user has a usable palette.
-- Show empty tables that resemble valid zero results.
-- Make users infer whether a number is a source measurement, a derived result,
-  or an estimate.
-- Use a dashboard of unrelated metrics as the landing experience.
+## 3. Typography
 
-## 3. App shell and navigation
+Two families, both bundled with the application so the interface looks the same offline and on every device.
 
-### Desktop (≥1024px)
+- **Fraunces** (display serif) for the wordmark, the view title, section titles and dialog titles. Never below 20 px.
+- **DM Sans** for everything else.
 
-- Use a centered shell with a maximum content width of `1280px`.
-- Keep a `280px` project/navigation rail; make it sticky only while it does
-  not obscure the page header or keyboard focus.
-- Put the active project and storage state above workflow navigation.
-- Use navigation links for major workflow steps. The active step is indicated
-  by scroll position or route state, not by color alone.
-- Keep the main column readable: visual work may span the content width, but
-  text and forms should generally stay below `900px`.
+The hierarchy of a screen is carried by type first. There are four heading levels, each visibly weaker than the one above it, and they are used in order.
 
-### Mobile and tablet (<1024px)
+| Level | Style | Family | Size / line height | Weight | Use |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Display | Fraunces | 40 / 1.08, −0.02 em tracking (30 below 640 px) | 600 | the title of the view; one per screen, set directly on the sheet |
+| 2 | Title | Fraunces | 24 / 1.2, −0.01 em tracking (22 below 640 px) | 600 | the title of a section surface; the title of a dialog |
+| 3 | Heading | DM Sans | 18 / 1.3 | 700 | a sub-section inside a surface |
+| 4 | Subheading | DM Sans | 15 / 1.3 | 700 | a group of controls or a table inside a sub-section |
+| — | Lead | DM Sans | 17 / 1.45, `muted` | 400 | one sentence under the view title |
+| — | Body | DM Sans | 15 / 1.45 | 400 | text, labels inside controls |
+| — | Label | DM Sans | 13 / 1.3 | 600 | field labels |
+| — | Meta | DM Sans | 12 / 1.4, `muted` | 400 | hints, captions, units, counts |
+| — | Eyebrow | DM Sans | 12 / 1.3, uppercase, 0.14 em tracking, `muted` | 700 | the one short label above the view title |
 
-- Move project selection and workflow navigation above the content; do not
-  preserve a narrow desktop rail.
-- Use a horizontally scrollable step navigation with a visible active item,
-  or a compact “Step N of 5” control when width is constrained.
-- Stack image comparisons and form columns. Never shrink a preview until its
-  frame or labels become unreadable.
-- Keep the primary action reachable without scrolling past a large result.
+- **One of each at the top.** A view has exactly one Display title; a surface has exactly one Title. Levels are not skipped, and a level is never restyled locally to look bigger or smaller.
+- **Three signals separate the levels**: size (40 → 24 → 18 → 15), family (serif for levels 1–2, sans below) and weight. Secondary information is set apart by the `muted` colour, not by shrinking it below Meta.
+- **Space follows rank.** The space above a title or heading is at least twice the space below it, so a heading belongs visibly to what follows.
+- The wordmark is Fraunces 22 px.
+- 12 px is the smallest text size.
+- Numbers that can be compared (HEX values, percentages, amounts, dimensions) use tabular figures.
+- Uppercase is reserved for the eyebrow.
+- Components take these styles by name; a font size written ad hoc in a component is a defect.
 
-The current anchor-based navigation may remain during migration. Any replacement
-must preserve keyboard access, deep links, and visible focus.
+## 4. Shape, line and depth
 
-## 4. Page layout
+- **Radii.** Pill (fully rounded) for buttons, segmented controls, tags and selectable swatch rows; 10 px for fields, steppers and status messages; 16 px for surfaces, the image viewer and drop zones; 22 px for the sheet's corner and dialogs.
+- **Lines.** Every line is 1 px. `line` for dividers and the borders of surfaces and status messages; `line-control` for the outline of buttons, fields, selects, switches, steppers, slider tracks, tags, swatches, the selected list item, dialogs and option lists; `line-strong` only for a hovered control's outline and the dashed edge of a drop zone; `danger` for an invalid field.
+- **Depth.** Three levels, shown by fill (`sunken` → `canvas` → `surface` → `raised`) and by shadow:
+  - *Flat* — the sheet, wells, controls, rows and tags cast no shadow.
+  - *Resting* — a section surface lies on the sheet with a 1 px `line` border and the `shadow-surface` shadow: soft, short and falling straight down, so the section's edge reads on all four sides.
+  - *Notice* — a status message has a 1 px `line` border and the small `shadow-message` shadow, just enough to lift it off the surface it reports on.
+  - *Floating* — dialogs and option lists sit above the page with the control outline and the larger `shadow-floating` shadow.
 
-Use the following composition:
+  | Token | Light | Dark |
+  | --- | --- | --- |
+  | `shadow-surface` | `0 1px 2px rgb(58 44 16 / 10%), 0 6px 14px -4px rgb(58 44 16 / 14%), 0 18px 32px -14px rgb(58 44 16 / 24%)` | `inset 0 1px 0 rgb(239 230 207 / 7%), 0 1px 2px rgb(0 0 0 / 50%), 0 8px 18px -4px rgb(0 0 0 / 55%), 0 20px 36px -14px rgb(0 0 0 / 70%)` |
+  | `shadow-message` | `0 1px 2px rgb(58 44 16 / 8%), 0 3px 8px -3px rgb(58 44 16 / 16%)` | `0 1px 2px rgb(0 0 0 / 40%), 0 4px 10px -3px rgb(0 0 0 / 55%)` |
+  | `shadow-floating` | `0 2px 6px rgb(23 35 33 / 16%), 0 22px 44px -10px rgb(23 35 33 / 40%)` | `0 2px 6px rgb(0 0 0 / 55%), 0 24px 48px -10px rgb(0 0 0 / 85%)` |
 
-```text
-App shell
-├─ Global header: product, project context, language, local status
-├─ Step navigation
-└─ Main workflow
-   ├─ Step header: eyebrow, title, purpose, state, primary action
-   ├─ Controls / visual workspace
-   ├─ Result summary
-   └─ Advanced details or exports
-```
+  In the dark theme a shadow is hard to see, so the lighter `surface` fill, the border and the faint top-edge highlight carry most of the separation. These three are the only shadows: nothing else glows or lifts, and a shadow never marks a state such as hover or selection.
+- **Spacing.** A 4 px unit; use 4, 8, 12, 16, 24, 32 and 48.
+- **Motion.** State changes may ease over at most 150 ms. With reduced motion requested, changes are instant.
 
-Recommended Tailwind structure:
+## 5. Layout
 
-```tsx
-<section className="rounded-2xl border border-stone-200 bg-white/85 p-6 shadow-sm">
-  <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-    {/* eyebrow, h2, purpose, state/action */}
-  </header>
-  <div className="mt-5">{/* controls or visual result */}</div>
-</section>
-```
+- The frame carries the top bar and, from 1024 px, the workflow navigation beside the sheet. Below 1024 px the navigation is a horizontal strip on the frame.
+- The sheet is the only scrolling region of the page. Its top corner next to the navigation is rounded.
+- The view opens directly on the sheet with its eyebrow, Display title, an optional lead sentence and a status message aligned with the title.
+- Each workflow section is one `surface` on the sheet, with its border and resting shadow, opened by a Title. Surfaces are separated from each other by 32 px and from the sheet's edge by at least 16 px, so every shadow has room and no two sections touch.
+- Inside a surface, groups are separated by spacing, a `line` divider and a Heading. A surface never contains another surface — no nested border, no nested shadow; the exceptions are discrete objects: a drop zone and a dialog. An image or map inside a surface sits on its `matte` mount, which is a fill, not a surface.
+- Controls that set up an operation sit in one toolbar row above its result, with the primary action at the end of the row.
+- Lists of many similar items are rows separated by `line` dividers, 46 px tall, not cards.
+- No page-level horizontal scrolling from 320 px. Grids use shrinkable tracks; wide tables scroll inside their own container.
 
-Rules:
+## 6. Controls
 
-- Use one outer section surface per workflow step. Nest a card only when it
-  represents a separate object or comparison.
-- Prefer `gap-4`/`gap-6` and `p-4`/`p-6`; do not create arbitrary spacing for
-  individual elements.
-- Align labels and controls to a shared grid. Keep primary actions at the
-  step header or immediately after the controls.
-- Use `scroll-mt-6` (or the shell's documented offset) for anchored sections.
-- Keep result regions visually quieter than the action region.
+Controls are 36 px tall, and at least 44 px tall on touch devices. Every control has a visible label or an accessible name, a visible focus ring, and a disabled state that is explained in text when the reason is not obvious.
 
-## 5. Responsive breakpoints
-
-Use Tailwind's existing breakpoints; do not invent component-specific widths.
-
-| Range | Layout rule |
-| --- | --- |
-| `<640px` (`sm`) | One column, stacked previews, full-width actions, compact headings. |
-| `640–767px` | Two-column forms where labels remain readable; maps may use two columns. |
-| `768–1023px` (`md`) | Two-up image/comparison layouts; no fixed side rail. |
-| `1024–1279px` (`lg`) | Desktop rail plus main workspace; maps up to three columns. |
-| `≥1280px` (`xl`) | Full shell width; allow five palette swatches, never five dense forms. |
-
-Responsive acceptance: at `320px` there must be no horizontal page scroll,
-controls must remain operable, and map/table overflow must be contained in its
-own region.
-
-## 6. Visual tokens
-
-These tokens match the current `src/styles.css` and Tailwind utility usage.
-Use semantic names in new components even if the implementation initially maps
-them to utilities.
-
-### Color
-
-| Token | Current direction | Use |
+| Need | Control | Notes |
 | --- | --- | --- |
-| `canvas` | `#f5f1e8` / warm stone | Page background. |
-| `surface` | white with slight opacity | Workflow sections and cards. |
-| `surface-muted` | `stone-50` / `stone-100` | Control groups, preview wells, disabled context. |
-| `ink` | `stone-800` | Headings and primary text. |
-| `muted` | `stone-500`/`stone-600` | Supporting text and metadata. |
-| `accent` | `emerald-800` | Primary actions, active step, focus-adjacent emphasis. |
-| `accent-soft` | `emerald-50`/`emerald-100` | Selected, local, or completed state background. |
-| `warning` | amber | Missing input, approximation, fallback, or clamping. |
-| `danger` | red | Actionable failure only. |
+| The main action of a view | **Primary button** | vermilion fill; one per view |
+| Any other action | **Secondary button** | `raised` fill with the control outline |
+| A low-emphasis action (cancel, previous) | **Quiet button** | no outline |
+| Deleting or discarding | **Destructive button** | a secondary button with `danger` text and an icon; asks for confirmation when the loss cannot be undone |
+| An action in a dense row | **Icon button** | 36 px, an accessible name and a tooltip with the same text |
+| One of 2–4 short options | **Segmented control** | all options visible; the choice applies immediately |
+| One of many options | **Select** | the closed field and the open option list both use the theme: a `raised` list with the control outline and the floating shadow, hover in `sunken`, the chosen option in the `strong` fill with a check mark |
+| On or off, applied immediately | **Switch** | label beside it states what is on |
+| Agreement or confirmation inside a form | **Checkbox** | saved with the form |
+| A value on a continuous range | **Slider with value** | an 8 px track in `sunken` with the control outline, filled in `strong` up to the thumb; a 22 px round thumb in solid `strong`; editable number and a reset button on the same row |
+| A whole-number count | **Stepper** | minus, editable number, plus; clamps to its range |
+| A measured number | **Number field** | unit shown inside the field's trailing edge |
+| Text | **Text field** / **Text area** | label above, hint below, error replaces the hint |
+| A colour | **Colour well** | circular swatch that opens the platform colour picker, with the HEX value beside it |
+| An image file | **Drop zone** | accepts a dropped file or opens the file chooser; shows accepted formats |
+| Peer views of one section | **Tabs** | underline style; the selected tab is heavier with a vermilion underline |
+| A focused sub-task | **Dialog** | `raised` fill, control outline, floating shadow; returns focus to the control that opened it |
+| Optional detail | **Disclosure** | a labelled row that opens in place and keeps its values when closed |
 
-Do not use green for every status, red for ordinary estimates, or arbitrary
-per-component colors. Swatches and maps may use image colors, but their labels
-must remain readable.
+### States
 
-### Typography
+- **Hover**: `sunken` fill (on the frame: `frame-hover`) and, for outlined controls and fields, the outline strengthens to `line-strong`; the primary button darkens to `accent-hover`.
+- **Focus**: a 2 px ring with a 2 px gap, in `accent-text` on the sheet and `on-frame` on the frame. Shown for keyboard focus on every interactive element.
+- **Selected**: `strong` fill for segments and switches; `raised` fill with the control outline and heavier text for list items.
+- **Disabled**: `subtle` text, `line` border, no fill.
+- **Invalid**: 1 px `danger` border, and a message under the field with an icon.
+- **Busy**: the control that started the work shows that it is running and cannot be activated again.
 
-- Body: `DM Sans`, with the existing system fallback.
-- Product wordmark or a rare editorial accent may use the existing serif italic
-  treatment; do not use serif for controls or dense data.
-- Step title: `text-xl`/`text-2xl`, `font-semibold`.
-- Page title: responsive `text-4xl` to `text-5xl`, used once.
-- Body: `text-sm` with `leading-6` for explanatory copy.
-- Metadata and labels: `text-xs`; uppercase eyebrow labels are optional and
-  short (`tracking-[0.18em]` maximum).
-- Numbers in tables should be easy to scan; use consistent locale formatting,
-  not decorative typography.
+No part of a control is left in the platform's default colours: option lists, the chosen option's highlight, slider tracks and checkbox marks all take theme tokens. In a browser that cannot style a select's option list, the list is drawn by the platform in the matching light or dark scheme.
 
-### Spacing, radii, elevation, borders
+### Icons
 
-- Base rhythm: Tailwind spacing units; prefer `2`, `3`, `4`, `5`, `6`, and `8`.
-- Section radius: `rounded-2xl`; card/control radius: `rounded-xl` or
-  `rounded-lg`; pills are reserved for compact statuses or toggles.
-- Border: `border-stone-200`; use `border-stone-300` for active boundaries and
-  dashed borders only for upload/drop affordances.
-- Elevation: `shadow-sm` for sections/cards. Avoid floating panels and stacked
-  shadows unless they are overlays.
-- Focus: use a consistent visible `focus-visible` ring; never remove the
-  browser focus indicator without replacing it.
+One outline icon set, drawn at 16 px with a 1.9 px stroke in the current text colour. An icon beside a text label is decorative and hidden from assistive technology; an icon alone always has an accessible name.
 
-## 7. Component patterns
+## 7. Feedback
 
-### Cards and sections
+- Every status message is a small notice: 10 px radius, a 1 px `line` border and the `shadow-message` shadow.
+- **Neutral** status (saved, counts): `raised` fill, `muted` text, no icon.
+- **Success**: `raised` fill, `success` text with a check icon.
+- **Warning**: `warning-soft` fill, `ink` text, warning icon in `warning`.
+- **Failure**: `danger-soft` fill, `ink` text, error icon in `danger`, announced immediately to assistive technology.
+- A message appears next to what caused it, says what happened, and for a failure says what to do next.
+- **Empty**: one sentence saying what is missing and the action or link that resolves it. No empty tables, no disabled forms.
+- **Loading**: the result area keeps its size and says what is being prepared.
 
-- A section explains a workflow step; a card represents an image, paint,
-  palette color, result, or independent choice.
-- Card headers contain identity first, status second, actions last.
-- Avoid a card inside a card inside a card. Use dividers and whitespace for
-  related content.
+## 8. Images, maps and swatches
 
-### Controls
+- Images and maps sit on the `matte` mount, a neutral grey without hue, so warm paper and dark surfaces do not shift how their colours are judged.
+- User content is never recoloured by a theme. Images, generated maps, palette swatches and exported files are identical in the light and dark themes; a map keeps its own paper and contour colours.
+- Overlays drawn on top of an image (composition frame, grid lines) use a fixed light line with a dark edge so they stay visible on any image in either theme.
+- A swatch always has a `line-control` border, so near-white and near-black colours remain visible on every background.
+- Colour values next to a swatch are text, never conveyed by the swatch alone.
 
-- Every control has a visible label or a localized accessible name.
-- Put helper text below the control; put validation next to the invalid field,
-  not only at the top of the page.
-- Use one primary button per section. Secondary actions are bordered; destructive
-  actions are rare and explicit.
-- Disable only when the action is truly unavailable and explain why nearby.
-- Preserve the current range-slider pattern: label, current value, keyboard
-  control, and a concise unit.
+## 9. Themes
 
-### Tables
+- Two themes, light and dark, share every token name. A component is written once against the tokens and is correct in both.
+- The appearance control offers Light, Dark and System. System follows the device setting, including while the application is open. The choice belongs to the device and is not part of a project.
+- The theme is applied before the first paint; the page never flashes the other theme.
+- Adding a colour means adding a token with a value for both themes and a contrast expectation. There is no theme-specific styling in components.
 
-- Use semantic `<table>`, `caption` or an adjacent heading, scoped headers,
-  and a minimum width inside `overflow-x-auto`.
-- Right-align quantities and percentages; keep identifiers left-aligned.
-- Show units in headers or a nearby summary, not ambiguously in every cell.
-- On small screens, allow contained horizontal scrolling or switch to labeled
-  rows; never squeeze numeric columns into unreadable text.
+## 10. Accessibility
 
-### Tabs and step navigation
+- Text meets WCAG 2.1 AA contrast in both themes, and state indicators and the focus ring reach 3:1 (§2.3). Control outlines are intentionally quieter than 3:1, so no control relies on its outline alone: each has a visible label or accessible name, a fill and a shape, and its outline strengthens on hover.
+- Everything works with the keyboard; focus is always visible and never hidden behind sticky chrome.
+- Controls keep their native semantics: a segmented control is a radio group, a switch is a switch, tabs are tabs, a dialog is a modal dialog.
+- Field errors are tied to their field and announced; status regions announce changes without moving focus.
+- Reduced-motion settings are honoured.
 
-- Use tabs only for peer views of the same subject (for example numbered map
-  versus per-color map), with `aria-selected` and keyboard navigation.
-- Use workflow navigation for sequential steps; do not style it as a tablist.
-- A selected tab must not silently discard unsaved controls.
+## 11. Localization
 
-### Status, alerts, and feedback
+- The interface ships in English, Slovak, Czech and Hungarian. Text may be 40 % longer than English; labels wrap, buttons grow, segmented controls wrap to a second line, and nothing is truncated.
+- Both typefaces include the characters of all four languages.
+- Text is never baked into an image or icon.
 
-- `role="status"` / `aria-live="polite"` for progress, autosave, and completion.
-- `role="alert"` for failures that need immediate attention.
-- Status copy states what happened and what the user can do next.
-- Keep one authoritative status region per step; avoid duplicating the same
-  message in a button, header, and footer.
-- Distinguish: neutral progress, success/completion, warning/approximation,
-  and error/recovery.
+## 12. Keeping the system honest
 
-### Empty, loading, and error states
-
-- Empty: explain the missing prerequisite and provide the next action.
-- Loading: preserve the expected layout with a short status; do not flash an
-  empty result or report zero.
-- Error: identify the failed operation, preserve existing data, and offer retry
-  or fallback where possible.
-- Partial results must say which part succeeded (for example palette saved
-  locally but folder export failed).
-
-## 8. Tone Lab
-
-Tone Lab is a decision aid, not a second image editor.
-
-- Keep the source selector and variant chooser at the top, followed by a
-  consistent original/variant comparison.
-- Use equal preview wells, identical fit rules, captions, and a shared visual
-  scale. Never let the transformed image appear more authoritative by being
-  larger or more saturated.
-- Keep exposure/contrast controls together in an “Adjust” disclosure; expose
-  the reset action there.
-- Show mean tone, histogram, and clipping as a compact metrics row. Detailed
-  counts and interpretation can expand on demand.
-- Keep the caveat adjacent to the result: variants are screen-based aids and
-  do not simulate pigment.
-- When no image exists, replace the comparison with the upload prerequisite,
-  not blank canvases.
-
-## 9. Image preview and comparison
-
-- Preserve the complete source aspect ratio in upload previews.
-- Composition previews use the same frame ratio, guide treatment, and sizing
-  rules for reference and work in progress.
-- Put the frame and handles over the image, with clear contrast against light
-  and dark content; provide the equivalent sliders/numeric controls for
-  keyboard users.
-- Distinguish crop from added canvas: dim outside-frame content, and show
-  unpainted extension as a separate blank region. Never use dimming to imply
-  that pixels were deleted.
-- Use `figure`/`figcaption` for visual outputs and localized descriptive
-  labels for canvases.
-- On mobile, stack comparisons in the same order used by the workflow:
-  reference first, work in progress second.
-
-## 10. Progressive disclosure
-
-Use three levels:
-
-1. **Essential:** upload, source, dimensions, frame mode, grid, palette size,
-   generate/save, and the next step.
-2. **Helpful:** contour toggle, frame sliders, histogram metrics, export
-   actions, and saved-state summaries.
-3. **Advanced:** spectral provenance, reflectance samples, density, model
-   assumptions, detailed error metrics, and raw data.
-
-Advanced controls must be discoverable, preserve values when collapsed, and
-state their effect before opening. Do not hide a required error or a privacy
-notice inside a disclosure.
-
-## 11. Accessibility
-
-- Maintain a logical heading hierarchy: one page title, one heading per step,
-  then card/result headings.
-- Use native buttons, links, labels, selects, inputs, and fieldsets before
-  custom widgets.
-- All interactions must work with keyboard alone, including frame movement,
-  resizing, tabs, map selection, and export.
-- Provide visible `:focus-visible` states and do not rely on color alone for
-  active, warning, selected, or error states.
-- Ensure text and controls meet WCAG AA contrast; add outlines or patterns to
-  color-only map semantics.
-- Give canvas previews a meaningful localized label and expose important
-  measurements as text.
-- Announce long-running worker progress, completion, fallback, and errors
-  without stealing focus.
-- Respect reduced-motion preferences for transitions and dragging feedback.
-
-## 12. Localization
-
-- All user-facing text, status, errors, button labels, units, and accessible
-  names come from `src/i18n/resources.ts`.
-- Keep translation keys grouped by feature and avoid concatenating sentence
-  fragments in JSX.
-- Expect English, Slovak, Czech, and Hungarian text to expand; controls must
-  wrap without clipping and buttons must not depend on a fixed width.
-- Format numbers, percentages, dates, and decimal separators with the active
-  locale. Keep technical units (`cm`, `px`, `g`, `ml`) explicit.
-- Do not translate user-entered paint names, filenames, HEX values, or pigment
-  codes.
-- Test the longest likely labels at mobile width and verify that changing
-  language updates status text and accessible labels as well as headings.
-
-## 13. Phased migration plan
-
-### Phase 0 — Foundations (no behavior change)
-
-- Establish shared section, card, field, status, and preview patterns using
-  existing Tailwind utilities.
-- Remove one-off spacing/color choices only when touching a component.
-- Add visual regression/checklist examples for focus, mobile width, and status
-  states.
-
-**Exit:** new UI uses the token table and no new arbitrary colors, radii, or
-shadows are introduced without a documented exception.
-
-### Phase 1 — Shell and hierarchy
-
-- Keep the current project rail on desktop, but give each workflow step a
-  clear state and compact summary.
-- Move mobile navigation above content and reduce repeated project/status copy.
-- Make the current single-page workflow scannable before considering routes.
-
-**Exit:** a new user can identify the current step, next action, storage state,
-and completion state without reading every section.
-
-### Phase 2 — Images, composition, and Tone Lab
-
-- Consolidate composition and tone review around the shared preview/comparison
-  pattern.
-- Move advanced frame controls into a disclosure while preserving keyboard
-  sliders and direct manipulation.
-- Make crop, canvas extension, original, and variant states visually explicit.
-
-**Exit:** reference/work-in-progress comparisons remain equivalent at desktop
-and mobile widths, and no framing caveat is hidden.
-
-### Phase 3 — Palette and maps
-
-- Keep the numbered map as the primary result.
-- Replace an always-visible wall of per-color maps with a selectable view or
-  tabs while retaining individual PNG export.
-- Keep contour/grid provenance adjacent to the map and export action.
-
-**Exit:** users can find the numbered map, select a color, understand its area,
-and export the same state shown on screen.
-
-### Phase 4 — Paint planning
-
-- Separate inventory entry, mix suggestions, notes, and consumption into
-  clearly labeled subsections or tabs.
-- Put RGB/Kubelka–Munk method, provenance, and approximation notices next to
-  the relevant suggestion; keep spectral data advanced.
-- Make missing palette, paints, quantity, density, and optical data explicit
-  states rather than empty tables.
-
-**Exit:** a user can tell what is estimated, what is physically modeled, what
-  is missing, and which quantity/unit is being used.
-
-### Phase 5 — Quality and refinement
-
-- Run keyboard, screen-reader, contrast, localization-expansion, and
-  `320px` checks for every changed workflow step.
-- Add focused Playwright coverage for navigation, responsive stacking, status
-  announcements, and map/export state consistency.
-- Review copy and remove redundant status surfaces.
-
-**Exit:** the acceptance criteria below pass for English and at least one
-  expanded-language layout; no unrelated domain behavior changes are bundled
-  into visual migration work.
-
-## 14. Acceptance criteria for future UI work
-
-A UI change is ready when:
-
-- It has one clear user outcome and fits the workflow order in the [PRD](PRD.md).
-- It uses the documented tokens and Tailwind conventions, or documents a
-  justified exception.
-- It has a labeled empty, loading, error, and success/progress state where
-  asynchronous work is involved.
-- It remains usable at `320px`, `768px`, and `1280px` without clipped labels,
-  inaccessible controls, or page-level horizontal scroll.
-- Keyboard users can reach and operate every new action; focus is visible.
-- Visual outputs use consistent captions, aspect-ratio handling, and localized
-  accessible names.
-- Estimates, fallback storage, and model/data provenance are labeled where
-  applicable, consistent with [palette and paint planning](specs/palette-and-paint-planning.md).
-- All strings are localized and numbers/units use the active locale.
-- The change does not overwrite the source image, bypass local-first behavior,
-  or silently invalidate persisted settings.
-- Relevant tests or an explicit manual verification note cover the changed
-  interaction and responsive state.
-
+- Token values live in one stylesheet; components reference tokens through utility classes named after them.
+- Shared controls live in one place and carry their own styling; feature code composes them and does not restyle them.
+- Automated checks fail the build when a token pair falls below its contrast expectation; when a component uses a raw colour utility, theme-specific styling, an ad hoc font size or a shadow other than the three elevation tokens; when the heading levels of a view are not in descending size; and when a workflow view shows more than one primary button.

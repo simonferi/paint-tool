@@ -1,23 +1,745 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens. Every colour and shadow of the interface is defined here,
+ * once per theme, under the same names. See docs/design-manual.md.
+ */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --frame: #1f3d3a;
+  --frame-hover: #2b4d49;
+  --on-frame: #f3ead6;
+  --on-frame-muted: #b7c5b9;
+  --frame-line: #4f6f69;
+  --canvas: #f1e8d5;
+  --surface: #f9f3e6;
+  --raised: #fffcf3;
+  --sheet-sunken: #e6dcc5;
+  --matte: #d9d9d9;
+  --sheet-ink: #172321;
+  --sheet-muted: #535d55;
+  --subtle: #8d8a7a;
+  --sheet-line: #dccfb4;
+  --sheet-line-control: #c4bba8;
+  --sheet-line-strong: #7d7561;
+  --accent: #c8401f;
+  --accent-hover: #a83216;
+  --accent-text: #a83216;
+  --on-accent: #fffaf0;
+  --accent-soft: #f8dccf;
+  --strong: #1f3d3a;
+  --on-strong: #f9f3e6;
+  --success: #2f6b45;
+  --success-soft: #dcebd6;
+  --warning: #7a5200;
+  --warning-soft: #f6e2ae;
+  --danger: #a3223a;
+  --danger-soft: #f6d9d8;
+  --honey: #e0a93b;
+  --overlay: #fffef6;
+  --overlay-edge: #161c18;
+  --shadow-surface: 0 1px 2px rgb(58 44 16 / 10%), 0 6px 14px -4px rgb(58 44 16 / 14%), 0 18px 32px -14px rgb(58 44 16 / 24%);
+  --shadow-message: 0 1px 2px rgb(58 44 16 / 8%), 0 3px 8px -3px rgb(58 44 16 / 16%);
+  --shadow-floating: 0 2px 6px rgb(23 35 33 / 16%), 0 22px 44px -10px rgb(23 35 33 / 40%);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --frame: #0d1312;
+  --frame-hover: #18211f;
+  --on-frame: #efe6cf;
+  --on-frame-muted: #9fab9f;
+  --frame-line: #55625c;
+  --canvas: #141c1b;
+  --surface: #1b2523;
+  --raised: #24302d;
+  --sheet-sunken: #0f1615;
+  --matte: #1f1f1f;
+  --sheet-ink: #efe6cf;
+  --sheet-muted: #a8ae9f;
+  --subtle: #6c756d;
+  --sheet-line: #2c3936;
+  --sheet-line-control: #46534f;
+  --sheet-line-strong: #6e7a72;
+  --accent: #e8603a;
+  --accent-hover: #f47a55;
+  --accent-text: #ff9272;
+  --on-accent: #1c0a04;
+  --accent-soft: #43201a;
+  --strong: #efe6cf;
+  --on-strong: #141c1b;
+  --success: #7fc48f;
+  --success-soft: #17301f;
+  --warning: #e6b655;
+  --warning-soft: #35290f;
+  --danger: #ff8fa0;
+  --danger-soft: #3d1a22;
+  --honey: #e6b655;
+  --overlay: #fffef6;
+  --overlay-edge: #161c18;
+  --shadow-surface: inset 0 1px 0 rgb(239 230 207 / 7%), 0 1px 2px rgb(0 0 0 / 50%), 0 8px 18px -4px rgb(0 0 0 / 55%), 0 20px 36px -14px rgb(0 0 0 / 70%);
+  --shadow-message: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 10px -3px rgb(0 0 0 / 55%);
+  --shadow-floating: 0 2px 6px rgb(0 0 0 / 55%), 0 24px 48px -10px rgb(0 0 0 / 85%);
+}
+
+/*
+ * Context tokens. Controls read these, so the same control is correct on the
+ * sheet and on the frame without a variant.
+ */
+:root,
+.on-sheet {
+  --ink: var(--sheet-ink);
+  --muted: var(--sheet-muted);
+  --line: var(--sheet-line);
+  --line-control: var(--sheet-line-control);
+  --line-strong: var(--sheet-line-strong);
+  --sunken: var(--sheet-sunken);
+  --control: var(--raised);
+  --focus: var(--accent-text);
+}
+
+.on-frame {
+  --ink: var(--on-frame);
+  --muted: var(--on-frame-muted);
+  --line: var(--frame-line);
+  --line-control: var(--frame-line);
+  --line-strong: var(--on-frame-muted);
+  --sunken: var(--frame-hover);
+  --control: transparent;
+  --focus: var(--on-frame);
+}
+
+/* A piece of the sheet set into the frame draws its focus ring outside itself, on the frame. */
+.on-frame .on-sheet {
+  --focus: var(--on-frame);
+}
+
 :root {
-  font-family: "DM Sans", "Segoe UI", sans-serif;
-  color: #292a29;
-  background: #f5f1e8;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  --control-h: 36px;
+  --segment-h: 28px;
 }
 
-* {
-  box-sizing: border-box;
+@media (pointer: coarse) {
+  :root {
+    --control-h: 44px;
+    --segment-h: 44px;
+  }
 }
 
-body {
-  min-width: 320px;
-  margin: 0;
+@theme inline {
+  --color-*: initial;
+  --color-frame: var(--frame);
+  --color-frame-hover: var(--frame-hover);
+  --color-on-frame: var(--on-frame);
+  --color-on-frame-muted: var(--on-frame-muted);
+  --color-frame-line: var(--frame-line);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-control: var(--control);
+  --color-matte: var(--matte);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-line-control: var(--line-control);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-strong: var(--strong);
+  --color-on-strong: var(--on-strong);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-honey: var(--honey);
+  --color-overlay: var(--overlay);
+  --color-overlay-edge: var(--overlay-edge);
+  --color-focus: var(--focus);
+
+  --font-ui: "DM Sans Variable", "DM Sans", system-ui, "Segoe UI", sans-serif;
+  --font-display: "Fraunces Variable", "Fraunces", Georgia, serif;
+  --default-font-family: var(--font-ui);
+
+  --radius-field: 10px;
+  --radius-surface: 16px;
+  --radius-sheet: 22px;
 }
 
-button,
-input {
-  font: inherit;
+/* Elevation: the only three shadows of the interface. */
+@utility shadow-surface {
+  box-shadow: var(--shadow-surface);
+}
+
+@utility shadow-message {
+  box-shadow: var(--shadow-message);
+}
+
+@utility shadow-floating {
+  box-shadow: var(--shadow-floating);
+}
+
+/* Type roles. A role sets family, size, line height, weight and tracking together. */
+@utility type-display {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+
+  @media (max-width: 639.98px) {
+    font-size: 30px;
+  }
+}
+
+@utility type-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+
+  @media (max-width: 639.98px) {
+    font-size: 22px;
+  }
+}
+
+@utility type-wordmark {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+@utility type-heading {
+  font-family: var(--font-ui);
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+@utility type-subheading {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+@utility type-lead {
+  font-family: var(--font-ui);
+  font-size: 17px;
+  line-height: 1.45;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@utility type-body {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@utility type-label {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+@utility type-meta {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@utility type-eyebrow {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Control sizes: 36 px, 44 px on touch devices. */
+@utility h-control {
+  height: var(--control-h);
+}
+
+@utility min-h-control {
+  min-height: var(--control-h);
+}
+
+@utility size-control {
+  width: var(--control-h);
+  height: var(--control-h);
+}
+
+/* Guides drawn on top of an image keep the same light line and dark edge in both themes. */
+@utility guide-frame {
+  border: 1px solid var(--overlay);
+  outline: 1px solid var(--overlay-edge);
+  outline-offset: 0;
+}
+
+@utility guide-handle {
+  border: 1px solid var(--overlay-edge);
+  background-color: var(--overlay);
+}
+
+@layer base {
+  html {
+    background-color: var(--canvas);
+    color: var(--ink);
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-width: 320px;
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .on-sheet,
+  .on-frame {
+    color: var(--ink);
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  input[type="checkbox"] {
+    accent-color: var(--strong);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
+  }
+}
+
+@layer components {
+  /* Select: the closed field and, where the browser allows, the open option list. */
+  .ui-select {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--control-h);
+    padding: 6px 12px;
+    border: 1px solid var(--line-control);
+    border-radius: 10px;
+    background-color: var(--control);
+    color: var(--ink);
+    line-height: 1.3;
+    cursor: pointer;
+    transition: border-color 150ms;
+  }
+
+  .ui-select:hover {
+    border-color: var(--line-strong);
+  }
+
+  .ui-select:disabled {
+    border-color: var(--line);
+    color: var(--subtle);
+    cursor: not-allowed;
+  }
+
+  @supports (appearance: base-select) {
+    .ui-select,
+    .ui-select::picker(select) {
+      appearance: base-select;
+    }
+
+    .ui-select {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-right: 10px;
+    }
+
+    .ui-select::picker-icon {
+      content: "";
+      width: 9px;
+      height: 9px;
+      margin: -4px 3px 0;
+      border: solid currentColor;
+      border-width: 0 1.9px 1.9px 0;
+      transform: rotate(45deg);
+      transition: transform 120ms;
+    }
+
+    .ui-select:open::picker-icon {
+      transform: translateY(4px) rotate(225deg);
+    }
+
+    /* The list is its own surface, so it reads the sheet's values even when opened from the frame. */
+    .ui-select::picker(select) {
+      --ink: var(--sheet-ink);
+      --muted: var(--sheet-muted);
+      --line: var(--sheet-line);
+      --line-control: var(--sheet-line-control);
+      --line-strong: var(--sheet-line-strong);
+      --sunken: var(--sheet-sunken);
+      --control: var(--raised);
+      --focus: var(--accent-text);
+      min-width: anchor-size(width);
+      margin-top: 5px;
+      padding: 5px;
+      border: 1px solid var(--line-control);
+      border-radius: 14px;
+      background-color: var(--raised);
+      box-shadow: var(--shadow-floating);
+      color: var(--ink);
+      font-family: var(--font-ui);
+    }
+
+    .ui-select option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 34px;
+      padding: 0 12px 0 8px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .ui-select option::checkmark {
+      content: "";
+      width: 12px;
+      height: 7px;
+      margin-bottom: 3px;
+      border: solid currentColor;
+      border-width: 0 0 1.9px 1.9px;
+      transform: rotate(-45deg);
+      visibility: hidden;
+    }
+
+    .ui-select option:checked::checkmark {
+      visibility: visible;
+    }
+
+    .ui-select option:hover,
+    .ui-select option:focus-visible {
+      background-color: var(--sunken);
+    }
+
+    .ui-select option:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+    }
+
+    .ui-select option:checked {
+      background-color: var(--strong);
+      color: var(--on-strong);
+      font-weight: 600;
+    }
+
+    .ui-select option:disabled {
+      color: var(--subtle);
+      cursor: not-allowed;
+    }
+  }
+
+  /* Segmented control: a radio group drawn as one pill. */
+  .ui-segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    max-width: 100%;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background-color: var(--sunken);
+  }
+
+  .ui-segmented label {
+    position: relative;
+    display: flex;
+  }
+
+  .ui-segmented input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .ui-segmented input:disabled {
+    cursor: not-allowed;
+  }
+
+  .ui-segmented span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--segment-h);
+    padding: 2px 13px;
+    border-radius: 999px;
+    color: var(--muted);
+    font-weight: 500;
+    line-height: 1.3;
+    transition: background-color 150ms, color 150ms;
+  }
+
+  .ui-segmented input:checked + span {
+    background-color: var(--strong);
+    color: var(--on-strong);
+    font-weight: 600;
+  }
+
+  .ui-segmented input:disabled + span {
+    color: var(--subtle);
+  }
+
+  .ui-segmented input:focus-visible + span {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* On the frame the strong fill would vanish, so the chosen segment is a paper chip. */
+  .on-frame .ui-segmented input:checked + span {
+    background-color: var(--raised);
+    color: var(--sheet-ink);
+  }
+
+  /* Switch */
+  .ui-switch {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 40px;
+    height: 22px;
+    margin: 0;
+    border: 1px solid var(--line-control);
+    border-radius: 11px;
+    background-color: var(--sunken);
+    cursor: pointer;
+    transition: background-color 150ms, border-color 150ms;
+  }
+
+  .ui-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background-color: var(--line-strong);
+    transition: transform 150ms, background-color 150ms;
+  }
+
+  .ui-switch:checked {
+    border-color: var(--strong);
+    background-color: var(--strong);
+  }
+
+  .ui-switch:checked::after {
+    background-color: var(--on-strong);
+    transform: translateX(18px);
+  }
+
+  .ui-switch:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Slider: the wrapper draws the track and its filled part; the range input supplies the thumb. */
+  .ui-slider {
+    --v: 0;
+    position: relative;
+    display: grid;
+    align-items: center;
+    min-width: 0;
+    height: var(--control-h);
+  }
+
+  .ui-slider::before,
+  .ui-slider::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    height: 8px;
+    border-radius: 999px;
+  }
+
+  .ui-slider::before {
+    right: 0;
+    border: 1px solid var(--line-control);
+    background-color: var(--sunken);
+  }
+
+  .ui-slider::after {
+    width: calc(11px + (100% - 22px) * var(--v));
+    background-color: var(--strong);
+  }
+
+  .ui-slider input {
+    appearance: none;
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: var(--control-h);
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .ui-slider input::-webkit-slider-runnable-track {
+    height: 8px;
+    background: transparent;
+  }
+
+  .ui-slider input::-webkit-slider-thumb {
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    margin-top: -7px;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--strong);
+  }
+
+  .ui-slider input::-moz-range-track {
+    height: 8px;
+    background: transparent;
+  }
+
+  .ui-slider input::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--strong);
+  }
+
+  .ui-slider input:focus-visible {
+    outline: none;
+  }
+
+  .ui-slider input:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .ui-slider input:focus-visible::-moz-range-thumb {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Number inputs inside steppers and sliders hide the platform spinner; the control has its own. */
+  .ui-plain-number {
+    appearance: textfield;
+  }
+
+  .ui-plain-number::-webkit-inner-spin-button,
+  .ui-plain-number::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+
+  /* Colour well: the platform colour input drawn as a round swatch. */
+  .ui-color-well {
+    appearance: none;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--line-control);
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  .ui-color-well::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+
+  .ui-color-well::-webkit-color-swatch {
+    border: 0;
+    border-radius: 50%;
+  }
+
+  .ui-color-well::-moz-color-swatch {
+    border: 0;
+    border-radius: 50%;
+  }
+}
+
+@layer components {
+  /* Tooltip of an icon-only button: its name, on hover and on keyboard focus. */
+  .ui-tooltip {
+    position: relative;
+  }
+
+  .ui-tooltip::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    z-index: 30;
+    width: max-content;
+    max-width: 220px;
+    padding: 3px 8px;
+    border: 1px solid var(--line-control);
+    border-radius: 6px;
+    background-color: var(--sheet-ink);
+    color: var(--canvas);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: center;
+    pointer-events: none;
+    transform: translateX(-50%);
+    visibility: hidden;
+  }
+
+  .ui-tooltip[data-tooltip-align="start"]::after {
+    left: 0;
+    transform: none;
+  }
+
+  .ui-tooltip[data-tooltip-align="end"]::after {
+    right: 0;
+    left: auto;
+    transform: none;
+  }
+
+  .ui-tooltip:hover::after,
+  .ui-tooltip:focus-visible::after {
+    visibility: visible;
+  }
 }

@@ -1,5 +1,26 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { Check, Pencil, Trash2 } from "lucide-react";
+import {
+  Button,
+  Checkbox,
+  ColorWell,
+  Field,
+  Heading,
+  Icon,
+  IconButton,
+  NumberInput,
+  SectionHeader,
+  Segmented,
+  Select,
+  StatusMessage,
+  Subheading,
+  Surface,
+  Swatch,
+  Tag,
+  TextArea,
+  TextInput,
+} from "../../ui";
 import i18nInstance from "../../i18n";
 import {
   calculatePaintConsumption,
@@ -31,6 +52,12 @@ const emptyPaintDraft: PaintDraft = {
   ...defaultProjectWorkspace.paint.draft,
 };
 
+/** Validation messages shown under the paint form's fields. */
+type PaintFormErrors = {
+  samples?: string;
+  density?: string;
+};
+
 function formatNumber(value: number, locale: string, maximumFractionDigits = 1): string {
   return value.toLocaleString(locale, { maximumFractionDigits });
 }
@@ -59,6 +86,7 @@ function PaintInventoryForm({
   draft,
   editing,
   busy,
+  errors,
   onChange,
   onSubmit,
   onCancel,
@@ -66,148 +94,121 @@ function PaintInventoryForm({
   draft: PaintDraft;
   editing: boolean;
   busy: boolean;
+  errors: PaintFormErrors;
   onChange: (draft: PaintDraft) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
+  const spectrumHeadingId = useId();
   return (
-    <form onSubmit={onSubmit} className="mt-4 rounded-xl border border-stone-200 bg-stone-50 p-4">
-      <h4 className="text-sm font-semibold text-stone-800">
-        {editing ? t("paint.editPaint") : t("paint.addPaint")}
-      </h4>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1.5 text-xs font-medium text-stone-600">
-          {t("paint.manufacturer")}
-          <input
+    <form onSubmit={onSubmit} className="mt-6 grid gap-4 border-t border-line pt-5">
+      <Subheading>{editing ? t("paint.editPaint") : t("paint.addPaint")}</Subheading>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t("paint.manufacturer")}>
+          <TextInput
             required
             maxLength={100}
             value={draft.manufacturer}
             onChange={(event) => onChange({ ...draft, manufacturer: event.target.value })}
-            className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800"
           />
-        </label>
-        <label className="grid gap-1.5 text-xs font-medium text-stone-600">
-          {t("paint.name")}
-          <input
+        </Field>
+        <Field label={t("paint.name")}>
+          <TextInput
             required
             maxLength={100}
             value={draft.name}
             onChange={(event) => onChange({ ...draft, name: event.target.value })}
-            className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800"
           />
-        </label>
-        <label className="grid gap-1.5 text-xs font-medium text-stone-600">
-          {t("paint.pigmentCode")}
-          <input
+        </Field>
+        <Field label={t("paint.pigmentCode")}>
+          <TextInput
             maxLength={64}
             value={draft.pigmentCode}
             onChange={(event) => onChange({ ...draft, pigmentCode: event.target.value })}
-            className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800"
           />
-        </label>
-        <label className="grid gap-1.5 text-xs font-medium text-stone-600">
-          {t("paint.digitalSwatch")}
-          <span className="flex items-center gap-3 rounded-lg border border-stone-200 bg-white px-3 py-1.5">
-            <input
-              type="color"
-              aria-label={t("paint.swatchLabel")}
-              value={draft.hex}
-              onChange={(event) => onChange({ ...draft, hex: event.target.value.toUpperCase() })}
-              className="size-8 cursor-pointer border-0 bg-transparent p-0"
-            />
-            <span className="text-sm text-stone-700">{draft.hex.toUpperCase()}</span>
-          </span>
-        </label>
+        </Field>
+        <Field label={t("paint.digitalSwatch")}>
+          <ColorWell
+            aria-label={t("paint.swatchLabel")}
+            value={draft.hex}
+            onChange={(event) => onChange({ ...draft, hex: event.target.value.toUpperCase() })}
+          />
+        </Field>
       </div>
-      <fieldset className="mt-4 rounded-lg border border-stone-200 bg-white p-3">
-        <legend className="px-1 text-xs font-semibold text-stone-700">{t("paint.spectrumHeading")}</legend>
-        <p className="text-xs leading-5 text-stone-500">{t("paint.spectrumDescription")}</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <div className="grid gap-1.5 text-xs font-medium text-stone-600">
-            <label htmlFor="paint-spectrum-provenance">{t("paint.spectrumProvenance")}</label>
-            <select
-              id="paint-spectrum-provenance"
+      <div role="group" aria-labelledby={spectrumHeadingId} className="grid gap-4 border-t border-line pt-4">
+        <div className="grid gap-1">
+          <p id={spectrumHeadingId} className="type-subheading text-ink">{t("paint.spectrumHeading")}</p>
+          <p className="type-meta max-w-[80ch] text-muted">{t("paint.spectrumDescription")}</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("paint.spectrumProvenance")}>
+            <Select
               value={draft.spectralProvenance}
               onChange={(event) => onChange({
                 ...draft,
                 spectralProvenance: event.target.value as PaintDraft["spectralProvenance"],
               })}
-              className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800"
             >
               <option value="measured">{t("paint.spectrumMeasured")}</option>
               <option value="manufacturer">{t("paint.spectrumManufacturer")}</option>
               <option value="estimated">{t("paint.spectrumEstimated")}</option>
-            </select>
-          </div>
-          <label className="grid gap-1.5 text-xs font-medium text-stone-600">
-            {t("paint.spectrumSource")}
-            <input
+            </Select>
+          </Field>
+          <Field label={t("paint.spectrumSource")}>
+            <TextInput
               maxLength={300}
               value={draft.spectralSource}
               onChange={(event) => onChange({ ...draft, spectralSource: event.target.value })}
-              className="rounded-lg border border-stone-200 px-3 py-2 text-sm text-stone-800"
             />
-          </label>
-          <label className="grid gap-1.5 text-xs font-medium text-stone-600 sm:col-span-2">
-            {t("paint.spectrumSamples")}
-            <textarea
+          </Field>
+          <Field label={t("paint.spectrumSamples")} error={errors.samples} className="sm:col-span-2">
+            <TextArea
+              monospace
               rows={3}
               maxLength={1000}
               value={draft.reflectanceSamples}
               onChange={(event) => onChange({ ...draft, reflectanceSamples: event.target.value })}
-              className="resize-y rounded-lg border border-stone-200 px-3 py-2 font-mono text-xs text-stone-800"
               placeholder="0.08, 0.09, 0.10, …"
             />
-          </label>
-          <label className="flex items-start gap-2 text-xs leading-5 text-stone-600 sm:col-span-2">
-            <input
-              type="checkbox"
+          </Field>
+          <div className="sm:col-span-2">
+            <Checkbox
+              label={t("paint.spectrumInfiniteLayer")}
               checked={draft.infiniteLayerConfirmed}
               onChange={(event) => onChange({
                 ...draft,
                 infiniteLayerConfirmed: event.target.checked,
               })}
-              className="mt-1"
             />
-            {t("paint.spectrumInfiniteLayer")}
-          </label>
-          <label className="grid gap-1.5 text-xs font-medium text-stone-600">
-            {t("paint.spectrumDensity")}
-            <input
-              type="number"
+          </div>
+          <Field label={t("paint.spectrumDensity")} error={errors.density}>
+            <NumberInput
+              unit="g/ml"
               min="0"
               step="any"
               inputMode="decimal"
               value={draft.densityGPerMl}
               onChange={(event) => onChange({ ...draft, densityGPerMl: event.target.value })}
-              className="rounded-lg border border-stone-200 px-3 py-2 text-sm text-stone-800"
             />
-          </label>
+          </Field>
         </div>
-      </fieldset>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-lg bg-emerald-800 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-900 disabled:opacity-50"
-        >
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" disabled={busy}>
           {editing ? t("paint.savePaint") : t("paint.addPaint")}
-        </button>
+        </Button>
         {editing && (
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={busy}
-            className="rounded-lg border border-stone-300 px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-white disabled:opacity-50"
-          >
+          <Button variant="quiet" onClick={onCancel} disabled={busy}>
             {t("paint.cancelEdit")}
-          </button>
+          </Button>
         )}
       </div>
     </form>
   );
 }
+
+const tableHead = "type-label px-3 py-2 text-muted";
 
 function PaletteEstimateTable({
   estimate,
@@ -218,26 +219,26 @@ function PaletteEstimateTable({
 }) {
   const { t, i18n } = useTranslation();
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[28rem] border-collapse text-left text-xs">
+    <div className="w-full overflow-x-auto border-y border-line">
+      <table className="w-full min-w-[28rem] border-collapse text-left tabular-nums">
         <thead>
-          <tr className="border-b border-stone-200 text-stone-500">
-            <th scope="col" className="px-3 py-2 font-semibold">{t("paint.tableColor")}</th>
-            <th scope="col" className="px-3 py-2 font-semibold">{t("paint.tableArea")}</th>
-            <th scope="col" className="px-3 py-2 text-right font-semibold">{t("paint.tableEstimated")}</th>
+          <tr className="border-b border-line">
+            <th scope="col" className={tableHead}>{t("paint.tableColor")}</th>
+            <th scope="col" className={tableHead}>{t("paint.tableArea")}</th>
+            <th scope="col" className={`${tableHead} text-right`}>{t("paint.tableEstimated")}</th>
           </tr>
         </thead>
         <tbody>
           {estimate.paletteRows.map((row) => (
-            <tr key={row.number} className="border-b border-stone-100 last:border-0">
-              <th scope="row" className="px-3 py-2 font-medium text-stone-700">
+            <tr key={row.number} className="border-b border-line last:border-0">
+              <th scope="row" className="px-3 py-2 font-medium">
                 <span className="inline-flex items-center gap-2">
-                  <span aria-hidden="true" className="size-4 rounded border border-black/10" style={{ backgroundColor: row.hex }} />
+                  <Swatch size="sm" color={row.hex} />
                   {row.number} · {row.hex}
                 </span>
               </th>
-              <td className="px-3 py-2 text-stone-600">{formatNumber(row.areaPercent, i18n.language)}%</td>
-              <td className="px-3 py-2 text-right font-medium text-stone-800">
+              <td className="px-3 py-2 text-muted">{formatNumber(row.areaPercent, i18n.language)}%</td>
+              <td className="px-3 py-2 text-right font-semibold">
                 {formatNumber(row.quantity, i18n.language, 2)} {unit}
               </td>
             </tr>
@@ -257,30 +258,30 @@ function PaintDemandTable({
 }) {
   const { t, i18n } = useTranslation();
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[32rem] border-collapse text-left text-xs">
+    <div className="w-full overflow-x-auto border-y border-line">
+      <table className="w-full min-w-[32rem] border-collapse text-left tabular-nums">
         <thead>
-          <tr className="border-b border-stone-200 text-stone-500">
-            <th scope="col" className="px-3 py-2 font-semibold">{t("paint.tablePaint")}</th>
-            <th scope="col" className="px-3 py-2 font-semibold">{t("paint.tableCode")}</th>
-            <th scope="col" className="px-3 py-2 text-right font-semibold">{t("paint.tableEstimated")}</th>
-            <th scope="col" className="px-3 py-2 text-right font-semibold">{t("paint.tableTotalPercent")}</th>
+          <tr className="border-b border-line">
+            <th scope="col" className={tableHead}>{t("paint.tablePaint")}</th>
+            <th scope="col" className={tableHead}>{t("paint.tableCode")}</th>
+            <th scope="col" className={`${tableHead} text-right`}>{t("paint.tableEstimated")}</th>
+            <th scope="col" className={`${tableHead} text-right`}>{t("paint.tableTotalPercent")}</th>
           </tr>
         </thead>
         <tbody>
           {estimate.paintRows.map(({ paint, quantity, percentOfTotal }) => (
-            <tr key={paint.id} className="border-b border-stone-100 last:border-0">
-              <th scope="row" className="px-3 py-2 font-medium text-stone-700">
+            <tr key={paint.id} className="border-b border-line last:border-0">
+              <th scope="row" className="px-3 py-2 font-medium">
                 <span className="inline-flex items-center gap-2">
-                  <span aria-hidden="true" className="size-4 rounded border border-black/10" style={{ backgroundColor: paint.hex ?? "transparent" }} />
+                  <Swatch size="sm" color={paint.hex} />
                   {paint.manufacturer} · {paint.name}
                 </span>
               </th>
-              <td className="px-3 py-2 text-stone-600">{paint.pigmentCode || "—"}</td>
-              <td className="px-3 py-2 text-right font-medium text-stone-800">
+              <td className="px-3 py-2 text-muted">{paint.pigmentCode || "—"}</td>
+              <td className="px-3 py-2 text-right font-semibold">
                 {formatNumber(quantity, i18n.language, 2)} {unit}
               </td>
-              <td className="px-3 py-2 text-right text-stone-600">{formatNumber(percentOfTotal, i18n.language)}%</td>
+              <td className="px-3 py-2 text-right text-muted">{formatNumber(percentOfTotal, i18n.language)}%</td>
             </tr>
           ))}
         </tbody>
@@ -315,6 +316,7 @@ export function PaintPlanningWorkspace({
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogNotice, setCatalogNotice] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [formErrors, setFormErrors] = useState<PaintFormErrors>({});
   const [status, setStatus] = useState("");
 
   useEffect(() => {
@@ -422,11 +424,13 @@ export function PaintPlanningWorkspace({
   function resetPaintDraft() {
     setDraft(emptyPaintDraft);
     setEditingPaintId(null);
+    setFormErrors({});
     onPreferencesChange({ draft: emptyPaintDraft, editingPaintId: null });
   }
 
   function handleDraftChange(nextDraft: PaintDraft) {
     setDraft(nextDraft);
+    setFormErrors({});
     onPreferencesChange({ draft: nextDraft });
   }
 
@@ -448,7 +452,8 @@ export function PaintPlanningWorkspace({
         reflectance,
       });
       if (!draft.infiniteLayerConfirmed || !parsedOpticalData.success) {
-        setError(t("paint.spectrumValidation"));
+        setError(null);
+        setFormErrors({ samples: t("paint.spectrumValidation") });
         return;
       }
       opticalData = parsedOpticalData.data;
@@ -457,9 +462,11 @@ export function PaintPlanningWorkspace({
     const densityText = draft.densityGPerMl.trim();
     const densityGPerMl = densityText === "" ? undefined : Number(densityText);
     if (densityGPerMl !== undefined && (!Number.isFinite(densityGPerMl) || densityGPerMl <= 0)) {
-      setError(t("paint.spectrumValidation"));
+      setError(null);
+      setFormErrors({ density: t("paint.spectrumValidation") });
       return;
     }
+    setFormErrors({});
     const parsed = paintColorSchema.safeParse({
       id: existing?.id ?? createId<"PaintId">(),
       schemaVersion: 2,
@@ -512,6 +519,7 @@ export function PaintPlanningWorkspace({
       densityGPerMl: paint.densityGPerMl?.toString() ?? "",
     });
     setEditingPaintId(paint.id);
+    setFormErrors({});
     onPreferencesChange({
       draft: {
         manufacturer: paint.manufacturer,
@@ -628,139 +636,109 @@ export function PaintPlanningWorkspace({
   const amountMessage = validAmount
     ? ""
     : t("paint.amountInvalid");
+  const selectedCatalog = catalogs.find(({ manifest }) => manifest.catalogId === selectedCatalogId);
 
   return (
-    <section
-      aria-labelledby="paint-planning-heading"
-      id="step-paint-planning"
-      className="rounded-2xl border border-stone-200 bg-white/85 p-6 shadow-sm"
-    >
-      <div>
-        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-700">
-          {t("paint.eyebrow")}
-        </p>
-        <h2 id="paint-planning-heading" className="mt-2 text-xl font-semibold">
-          {t("paint.heading")}
-        </h2>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-stone-500">
-          {t("paint.description")}
-        </p>
+    <Surface id="step-paint-planning" aria-labelledby="paint-planning-heading">
+      <SectionHeader
+        id="paint-planning-heading"
+        title={t("paint.heading")}
+        description={t("paint.description")}
+      />
+
+      <div className="mt-4 grid gap-2">
+        {error && <StatusMessage kind="failure">{error}</StatusMessage>}
+        <StatusMessage>{loading ? t("paint.loadInventory") : status}</StatusMessage>
       </div>
 
-      {error && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          {error}
-        </p>
-      )}
-      <p role="status" aria-live="polite" className="mt-3 min-h-5 text-xs text-stone-500">
-        {loading ? t("paint.loadInventory") : status}
-      </p>
+      <section aria-labelledby="paint-inventory-heading" className="mt-5 border-t border-line pt-5">
+        <Heading id="paint-inventory-heading">{t("paint.inventory")}</Heading>
 
-      <section aria-labelledby="paint-inventory-heading" className="mt-4 border-t border-stone-100 pt-5">
-        <h3 id="paint-inventory-heading" className="text-base font-semibold text-stone-800">
-          {t("paint.inventory")}
-        </h3>
-        <div className="mt-3 rounded-xl border border-emerald-100 bg-emerald-50/60 p-4">
-          <h4 className="text-sm font-semibold text-emerald-950">{t("paint.catalogHeading")}</h4>
-          <p className="mt-1 text-xs leading-5 text-emerald-900/75">{t("paint.catalogDescription")}</p>
+        <div className="mt-4 grid grid-cols-1 gap-3">
+          <Subheading>{t("paint.catalogHeading")}</Subheading>
+          <p className="max-w-[72ch] text-muted">{t("paint.catalogDescription")}</p>
           {catalogLoading ? (
-            <p role="status" className="mt-3 text-xs text-stone-600">{t("paint.catalogLoading")}</p>
+            <StatusMessage>{t("paint.catalogLoading")}</StatusMessage>
           ) : catalogs.length === 0 ? (
-            <p role="status" className="mt-3 text-xs text-stone-600">{t("paint.catalogEmpty")}</p>
+            <StatusMessage>{t("paint.catalogEmpty")}</StatusMessage>
           ) : (
             <>
-              <div className="mt-3 flex flex-wrap items-end gap-2">
-                <label className="grid min-w-0 flex-1 gap-1.5 text-xs font-medium text-stone-600 sm:min-w-72">
-                  {t("paint.catalogSelect")}
-                  <select
-                    aria-label={t("paint.catalogSelect")}
+              <div className="flex flex-wrap items-end gap-3">
+                <Field label={t("paint.catalogSelect")} className="w-[26rem] max-w-full">
+                  <Select
                     value={selectedCatalogId}
                     onChange={(event) => setSelectedCatalogId(event.target.value)}
                     disabled={busy}
-                    className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800"
                   >
                     {catalogs.map(({ manifest }) => (
                       <option key={manifest.catalogId} value={manifest.catalogId}>
                         {manifest.title} · v{manifest.catalogVersion}
                       </option>
                     ))}
-                  </select>
-                </label>
-                <button
-                  type="button"
+                  </Select>
+                </Field>
+                <Button
                   onClick={() => void handleImportCatalog()}
                   disabled={busy || selectedCatalogId === ""}
-                  className="rounded-lg bg-emerald-800 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-900 disabled:opacity-50"
                 >
                   {t("paint.catalogImport")}
-                </button>
+                </Button>
               </div>
-              {catalogs.find(({ manifest }) => manifest.catalogId === selectedCatalogId) && (
-                <p className="mt-2 text-[10px] leading-4 text-stone-600">
-                  {(() => {
-                    const catalog = catalogs.find(({ manifest }) => manifest.catalogId === selectedCatalogId);
-                    if (!catalog) return null;
-                    return t("paint.catalogSource", {
-                      source: catalog.manifest.source.title,
-                      license: catalog.manifest.source.license,
-                      count: catalog.samples.length,
-                    });
-                  })()}
+              {selectedCatalog && (
+                <p className="type-meta max-w-[80ch] text-muted">
+                  {t("paint.catalogSource", {
+                    source: selectedCatalog.manifest.source.title,
+                    license: selectedCatalog.manifest.source.license,
+                    count: selectedCatalog.samples.length,
+                  })}
                 </p>
               )}
-              {catalogNotice && (
-                <p role="status" className="mt-2 text-xs text-amber-800">{catalogNotice}</p>
-              )}
+              {catalogNotice && <StatusMessage kind="warning">{catalogNotice}</StatusMessage>}
             </>
           )}
         </div>
+
         {paints.length === 0 && !loading ? (
-          <p role="status" className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            {t("paint.noPaints")}
-          </p>
+          <div className="mt-5">
+            <StatusMessage kind="warning">{t("paint.noPaints")}</StatusMessage>
+          </div>
         ) : (
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          <ul className="mt-5 grid gap-x-8 border-t border-line sm:grid-cols-2">
             {paints.map((paint) => (
-              <li key={paint.id} className="flex min-w-0 items-center gap-3 rounded-lg border border-stone-200 p-3">
-                <span
-                  aria-hidden="true"
-                  className="size-9 shrink-0 rounded-md border border-black/10"
-                  style={{ backgroundColor: paint.hex ?? "transparent" }}
-                />
-                <span className="min-w-0 flex-1 text-xs leading-5 text-stone-700">
-                  <strong className="block truncate">{paint.manufacturer} · {paint.name}</strong>
-                  <span>
-                    {paint.pigmentCode || t("paint.noCode")}
-                    {" · "}
-                    {paint.hex ?? t("paint.metadataOnly")}
-                  </span>
-                  <span className="block text-[10px] text-stone-500">
-                    {paint.opticalData
-                      ? t("paint.hasSpectrum")
-                      : paint.hex
-                        ? t("paint.rgbOnly")
-                        : t("paint.metadataOnly")}
+              <li key={paint.id} className="flex min-w-0 items-center gap-3 border-b border-line py-2">
+                <Swatch size="lg" color={paint.hex} />
+                <span className="grid min-w-0 flex-1 gap-[2px]">
+                  <strong className="break-words font-semibold">{paint.manufacturer} · {paint.name}</strong>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="type-meta tabular-nums text-muted">
+                      {paint.pigmentCode || t("paint.noCode")}
+                      {paint.hex && ` · ${paint.hex}`}
+                    </span>
+                    <Tag>
+                      {paint.opticalData
+                        ? t("paint.hasSpectrum")
+                        : paint.hex
+                          ? t("paint.rgbOnly")
+                          : t("paint.metadataOnly")}
+                    </Tag>
                   </span>
                 </span>
-                <span className="flex shrink-0 flex-col gap-1">
-                  <button
-                    type="button"
+                <span className="flex shrink-0 items-center">
+                  <IconButton
+                    icon={Pencil}
+                    label={t("paint.editPaintLabel", { name: paint.name })}
+                    tooltipAlign="end"
                     onClick={() => handleEditPaint(paint)}
                     disabled={busy || !paint.hex}
-                    aria-label={t("paint.editPaintLabel", { name: paint.name })}
-                    className="rounded border border-stone-300 px-2 py-1 text-[10px] font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
-                  >
-                    {t("paint.edit")}
-                  </button>
-                  <button
-                    type="button"
+                  />
+                  <IconButton
+                    icon={Trash2}
+                    variant="destructive"
+                    label={t("paint.deletePaintLabel", { name: paint.name })}
+                    tooltipAlign="end"
                     onClick={() => void handleDeletePaint(paint)}
                     disabled={busy}
-                    aria-label={t("paint.deletePaintLabel", { name: paint.name })}
-                    className="rounded border border-red-200 px-2 py-1 text-[10px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                  >
-                    {t("paint.delete")}
-                  </button>
+                  />
                 </span>
               </li>
             ))}
@@ -771,63 +749,57 @@ export function PaintPlanningWorkspace({
           draft={draft}
           editing={editingPaintId !== null}
           busy={busy || loading}
+          errors={formErrors}
           onChange={handleDraftChange}
           onSubmit={(event) => void handleSavePaint(event)}
           onCancel={resetPaintDraft}
         />
       </section>
 
-      <section aria-labelledby="mixing-heading" className="mt-6 border-t border-stone-100 pt-5">
-        <h3 id="mixing-heading" className="text-base font-semibold text-stone-800">
-          {t("paint.mixingHeading")}
-        </h3>
-        <p className="mt-1 text-xs leading-5 text-stone-500">
-          {t("paint.mixingDescription")}
-        </p>
-        <div className="mt-3 grid gap-2 sm:max-w-2xl">
-          <label className="grid gap-1.5 text-xs font-medium text-stone-600">
-            {t("paint.mixingModel")}
-            <select
-              aria-label={t("paint.mixingModel")}
-              value={preferences.mixingModel}
-              onChange={(event) => onPreferencesChange({
-                mixingModel: event.target.value as ProjectWorkspace["paint"]["mixingModel"],
-              })}
-              className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-800"
-            >
-              <option value="rgb">{t("paint.mixingModelRgb")}</option>
-              <option value="kubelka-munk">{t("paint.mixingModelKubelkaMunk")}</option>
-            </select>
-          </label>
-          <p className="text-xs leading-5 text-stone-500">
+      <section aria-labelledby="mixing-heading" className="mt-6 border-t border-line pt-5">
+        <Heading id="mixing-heading">{t("paint.mixingHeading")}</Heading>
+        <p className="mt-1 max-w-[72ch] text-muted">{t("paint.mixingDescription")}</p>
+        <div className="mt-4 grid gap-2">
+          <Segmented
+            label={t("paint.mixingModel")}
+            value={preferences.mixingModel}
+            options={[
+              { value: "rgb", label: t("paint.mixingModelRgb") },
+              { value: "kubelka-munk", label: t("paint.mixingModelKubelkaMunk") },
+            ]}
+            onChange={(mixingModel) => onPreferencesChange({ mixingModel })}
+          />
+          <p className="type-meta max-w-[80ch] text-muted">
             {preferences.mixingModel === "kubelka-munk"
               ? t("paint.kubelkaMunkModeDescription")
               : t("paint.rgbModeDescription")}
           </p>
           {preferences.mixingModel === "kubelka-munk" && (
-            <p className="text-xs leading-5 text-amber-800">{t("paint.kmOnlySpectralInputs")}</p>
+            <StatusMessage kind="warning">{t("paint.kmOnlySpectralInputs")}</StatusMessage>
           )}
         </div>
         {!palette ? (
-          <p role="status" className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            {t("paint.makePalette")}
-          </p>
+          <div className="mt-4">
+            <StatusMessage kind="warning">{t("paint.makePalette")}</StatusMessage>
+          </div>
         ) : (
-          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+          <div className="mt-5 grid gap-x-8 border-t border-line lg:grid-cols-2">
             {palette.colors.map((color, index) => {
               const suggestion = suggestions[index];
               const savedNote = mixNotes[color.hex] ?? "";
               return (
-                <article key={color.number} className="rounded-xl border border-stone-200 bg-white p-4">
-                  <h4 className="flex items-center gap-2 text-sm font-semibold text-stone-800">
-                    <span aria-hidden="true" className="size-5 rounded border border-black/10" style={{ backgroundColor: color.hex }} />
-                    {color.number} · {color.hex}
-                  </h4>
+                <article key={color.number} className="grid min-w-0 content-start gap-2 border-b border-line py-4">
+                  <Subheading>
+                    <span className="inline-flex items-center gap-2 tabular-nums">
+                      <Swatch color={color.hex} />
+                      {color.number} · {color.hex}
+                    </span>
+                  </Subheading>
                   {loading ? (
-                    <p className="mt-3 text-xs text-stone-500">{t("paint.inventoryPending")}</p>
+                    <p className="text-muted">{t("paint.inventoryPending")}</p>
                   ) : suggestion ? (
                     <>
-                      <p className="mt-3 text-xs leading-5 text-stone-700">
+                      <p>
                         {t("paint.suggestedMix", {
                           mix: mixDescription(
                             suggestion,
@@ -836,8 +808,8 @@ export function PaintPlanningWorkspace({
                           ),
                         })}
                       </p>
-                      <p className="mt-1 text-xs leading-5 text-stone-600">
-                        {t("paint.estimatedColor")} <strong>{suggestion.estimatedHex}</strong>
+                      <p className="tabular-nums text-muted">
+                        {t("paint.estimatedColor")} <strong className="font-semibold text-ink">{suggestion.estimatedHex}</strong>
                         {" · "}{suggestion.model === "kubelka-munk-single-constant-v1"
                           ? t("paint.deltaE00")
                           : t("paint.rgbDifference")}{" "}
@@ -845,13 +817,13 @@ export function PaintPlanningWorkspace({
                           ? suggestion.deltaE2000
                           : suggestion.rgbDistance, i18n.language, 1)}
                       </p>
-                      <p className="mt-1 text-[10px] leading-4 text-stone-500">
+                      <p className="type-meta text-muted">
                         {t(suggestion.model === "kubelka-munk-single-constant-v1"
                           ? "paint.mixingModelKubelkaMunk"
                           : "paint.mixingModelRgb")}
                       </p>
                       {suggestion.model === "kubelka-munk-single-constant-v1" && (
-                        <p className="mt-1 text-[10px] leading-4 text-stone-500">
+                        <p className="type-meta break-words text-muted">
                           {t("paint.spectralSources", {
                             sources: suggestion.components.flatMap(({ paint }) => {
                               if (!paint.opticalData) return [];
@@ -869,15 +841,14 @@ export function PaintPlanningWorkspace({
                       )}
                     </>
                   ) : (
-                    <p className="mt-3 text-xs text-stone-500">
+                    <p className="text-muted">
                       {preferences.mixingModel === "kubelka-munk"
                         ? t("paint.kmUnavailable")
                         : t("paint.addForSuggestion")}
                     </p>
                   )}
-                  <label className="mt-3 grid gap-1.5 text-xs font-medium text-stone-600">
-                    {t("paint.noteLabel")}
-                    <textarea
+                  <Field label={t("paint.noteLabel")} className="mt-1">
+                    <TextArea
                       rows={2}
                       maxLength={500}
                       aria-label={t("paint.noteAria", { number: color.number })}
@@ -886,22 +857,24 @@ export function PaintPlanningWorkspace({
                         ...current,
                         [color.hex]: event.target.value,
                       }))}
-                      className="resize-y rounded-lg border border-stone-200 px-3 py-2 text-sm text-stone-800"
                       placeholder={t("paint.notePlaceholder")}
                     />
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => void handleSaveNote(color.hex, color.number)}
-                    disabled={loading}
-                    aria-label={t("paint.saveNoteAria", { number: color.number })}
-                    className="mt-2 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50"
-                  >
-                    {t("paint.saveNote")}
-                  </button>
-                  {savedNote && (
-                    <span className="ml-2 text-[10px] text-emerald-800">{t("paint.noteSaved")}</span>
-                  )}
+                  </Field>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      onClick={() => void handleSaveNote(color.hex, color.number)}
+                      disabled={loading}
+                      aria-label={t("paint.saveNoteAria", { number: color.number })}
+                    >
+                      {t("paint.saveNote")}
+                    </Button>
+                    {savedNote && (
+                      <span className="type-meta inline-flex items-center gap-[5px] text-muted">
+                        <Icon icon={Check} size={14} />
+                        {t("paint.noteSaved")}
+                      </span>
+                    )}
+                  </div>
                 </article>
               );
             })}
@@ -909,109 +882,87 @@ export function PaintPlanningWorkspace({
         )}
       </section>
 
-      <section aria-labelledby="consumption-heading" className="mt-6 border-t border-stone-100 pt-5">
-        <h3 id="consumption-heading" className="text-base font-semibold text-stone-800">
-          {t("paint.consumptionHeading")}
-        </h3>
-        <p className="mt-1 max-w-3xl text-xs leading-5 text-stone-500">
-          {t("paint.consumptionDescription")}
-        </p>
-        <div className="mt-4 grid gap-3 sm:max-w-lg sm:grid-cols-[minmax(0,1fr)_8rem]">
-          <label className="grid gap-1.5 text-xs font-medium text-stone-600">
-            {t("paint.totalAmount")}
-            <input
-              type="number"
+      <section aria-labelledby="consumption-heading" className="mt-6 border-t border-line pt-5">
+        <Heading id="consumption-heading">{t("paint.consumptionHeading")}</Heading>
+        <p className="mt-1 max-w-[72ch] text-muted">{t("paint.consumptionDescription")}</p>
+        <div className="mt-4 flex flex-wrap items-start gap-x-6 gap-y-4">
+          <Field label={t("paint.totalAmount")} className="w-[16rem] max-w-full">
+            <NumberInput
+              unit={unit}
               min="0"
               step="any"
               inputMode="decimal"
+              aria-invalid={totalAmount.trim() !== "" && !validAmount}
               value={totalAmount}
               onChange={(event) => {
                 setTotalAmount(event.target.value);
                 onPreferencesChange({ totalAmount: event.target.value });
               }}
-              className="rounded-lg border border-stone-200 px-3 py-2.5 text-sm text-stone-800"
             />
-          </label>
-          <label className="grid gap-1.5 text-xs font-medium text-stone-600">
-            {t("paint.amountUnit")}
-            <select
-              value={unit}
-              onChange={(event) => {
-                const nextUnit = event.target.value as PaintAmountUnit;
-                setUnit(nextUnit);
-                onPreferencesChange({ unit: nextUnit });
-              }}
-              className="rounded-lg border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-800"
-            >
-              <option value="g">{t("paint.grams")}</option>
-              <option value="ml">{t("paint.millilitres")}</option>
-            </select>
-          </label>
+          </Field>
+          <Segmented
+            label={t("paint.amountUnit")}
+            value={unit}
+            options={[
+              { value: "g", label: t("paint.grams") },
+              { value: "ml", label: t("paint.millilitres") },
+            ]}
+            onChange={(nextUnit) => {
+              setUnit(nextUnit);
+              onPreferencesChange({ unit: nextUnit });
+            }}
+          />
         </div>
 
-        <div className="mt-5 grid gap-5">
-          <section aria-labelledby="palette-consumption-heading">
-            <h4 id="palette-consumption-heading" className="text-sm font-semibold text-stone-800">
-              {t("paint.paletteAmountHeading")}
-            </h4>
+        <div className="mt-6 grid gap-6">
+          <section aria-labelledby="palette-consumption-heading" className="grid min-w-0 grid-cols-1 justify-items-start gap-3">
+            <Subheading id="palette-consumption-heading">{t("paint.paletteAmountHeading")}</Subheading>
             {!palette ? (
-              <p role="status" className="mt-2 text-xs text-amber-800">{t("paint.makePaletteForArea")}</p>
+              <StatusMessage kind="warning">{t("paint.makePaletteForArea")}</StatusMessage>
             ) : !validAmount ? (
-              <p role="status" className="mt-2 text-xs text-amber-800">{amountMessage}</p>
+              <StatusMessage kind="warning">{amountMessage}</StatusMessage>
             ) : (
-              <div className="mt-2 rounded-lg border border-stone-200">
-                {estimate && <PaletteEstimateTable estimate={estimate} unit={unit} />}
-              </div>
+              estimate && <PaletteEstimateTable estimate={estimate} unit={unit} />
             )}
           </section>
-          <section aria-labelledby="paint-consumption-heading">
-            <h4 id="paint-consumption-heading" className="text-sm font-semibold text-stone-800">
-              {t("paint.paintAmountHeading")}
-            </h4>
+          <section aria-labelledby="paint-consumption-heading" className="grid min-w-0 grid-cols-1 justify-items-start gap-3">
+            <Subheading id="paint-consumption-heading">{t("paint.paintAmountHeading")}</Subheading>
             {!palette ? (
-              <p role="status" className="mt-2 text-xs text-amber-800">{t("paint.makePaletteForPaint")}</p>
+              <StatusMessage kind="warning">{t("paint.makePaletteForPaint")}</StatusMessage>
             ) : !validAmount ? (
-              <p role="status" className="mt-2 text-xs text-amber-800">{amountMessage}</p>
+              <StatusMessage kind="warning">{amountMessage}</StatusMessage>
             ) : loading ? (
-              <p role="status" className="mt-2 text-xs text-stone-500">{t("paint.inventoryForEstimate")}</p>
+              <StatusMessage>{t("paint.inventoryForEstimate")}</StatusMessage>
             ) : paints.length === 0 ? (
-              <p role="status" className="mt-2 text-xs text-amber-800">
-                {t("paint.addPaintsForTotal")}
-              </p>
+              <StatusMessage kind="warning">{t("paint.addPaintsForTotal")}</StatusMessage>
             ) : estimate ? (
               <>
                 {estimate.unmatchedPaletteNumbers.length > 0 && (
-                  <p role="status" className="mt-2 text-xs text-amber-800">
-                    {t("paint.missingMixes")}
-                  </p>
+                  <StatusMessage kind="warning">{t("paint.missingMixes")}</StatusMessage>
                 )}
                 {estimate.missingDensityPaletteNumbers.length > 0 && (
-                  <p role="status" className="mt-2 text-xs text-amber-800">
-                    {t("paint.missingDensity")}
-                  </p>
+                  <StatusMessage kind="warning">{t("paint.missingDensity")}</StatusMessage>
                 )}
                 {estimate.unmatchedPaletteNumbers.length === 0
                   && estimate.missingDensityPaletteNumbers.length === 0
                   && estimate.paintRows.length > 0 && (
-                    <div className="mt-2 rounded-lg border border-stone-200">
-                      <PaintDemandTable estimate={estimate} unit={unit} />
-                    </div>
+                    <PaintDemandTable estimate={estimate} unit={unit} />
                   )}
               </>
             ) : null}
           </section>
         </div>
         {palette && validAmount && (
-          <p className="mt-3 text-[11px] leading-5 text-stone-500">
-            {t("paint.rounding")}
-          </p>
+          <p className="type-meta mt-4 max-w-[80ch] text-muted">{t("paint.rounding")}</p>
         )}
-        <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
-          {t(preferences.mixingModel === "kubelka-munk"
-            ? "paint.kubelkaMunkCaveat"
-            : "paint.caveat")}
-        </p>
+        <div className="mt-4">
+          <StatusMessage kind="warning">
+            {t(preferences.mixingModel === "kubelka-munk"
+              ? "paint.kubelkaMunkCaveat"
+              : "paint.caveat")}
+          </StatusMessage>
+        </div>
       </section>
-    </section>
+    </Surface>
   );
 }

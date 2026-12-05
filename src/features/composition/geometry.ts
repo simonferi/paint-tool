@@ -412,6 +412,7 @@ export function drawCompositionPreview(
   canvas: HTMLCanvasElement,
   image: HTMLImageElement,
   plan: CompositionPlan,
+  mountColor: string,
 ): void {
   const rect = canvas.getBoundingClientRect();
   const width = Math.max(1, rect.width);
@@ -423,7 +424,7 @@ export function drawCompositionPreview(
   if (!context) return;
 
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  context.fillStyle = "#eae5da";
+  context.fillStyle = mountColor;
   context.fillRect(0, 0, width, height);
   const layout = getPreviewLayout(width, height, image.naturalWidth, image.naturalHeight, plan);
   const imageBounds = layout.imageBounds;

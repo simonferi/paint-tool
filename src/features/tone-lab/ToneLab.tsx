@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { RotateCcw } from "lucide-react";
+import { Button, Heading, Mount, SectionHeader, Segmented, Slider, StatusMessage } from "../../ui";
 import type { AssetRole, ImageAnalysis, Project, ProjectAsset } from "../../domain";
 import { assetRevision } from "../../domain";
 import { assetStorage } from "../../storage";
@@ -41,19 +43,19 @@ function Histogram({ tone, label }: { tone: ImageAnalysis["tone"] | ToneVariantR
     t("toneLab.binLight"),
   ];
   return (
-    <div aria-label={label} className="mt-3">
-      <div className="flex h-20 items-end gap-1 rounded-lg bg-stone-100 px-2 py-2">
+    <div aria-label={label}>
+      <div className="flex h-20 items-end gap-1 rounded-field bg-sunken p-2">
         {tone.bins.map((count, index) => (
           <div
             key={toneLabels[index]}
-            className="min-w-0 flex-1 rounded-t bg-emerald-700/80"
+            className="min-w-0 flex-1 rounded-t-[3px] bg-strong"
             style={{ height: `${Math.max(4, (count / Math.max(...tone.bins, 1)) * 100)}%` }}
             title={`${toneLabels[index]}: ${count}`}
           />
         ))}
       </div>
-      <div className="mt-1 grid grid-cols-5 text-center text-[10px] text-stone-500">
-        {toneLabels.map((toneLabel) => <span key={toneLabel}>{toneLabel}</span>)}
+      <div className="type-meta mt-1 grid grid-cols-5 gap-1 text-center text-muted">
+        {toneLabels.map((toneLabel) => <span key={toneLabel} className="min-w-0 break-words">{toneLabel}</span>)}
       </div>
     </div>
   );
@@ -62,11 +64,11 @@ function Histogram({ tone, label }: { tone: ImageAnalysis["tone"] | ToneVariantR
 function ToneMetrics({ tone }: { tone: ImageAnalysis["tone"] | ToneVariantResult["tone"] }) {
   const { t } = useTranslation();
   return (
-    <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-stone-600">
-      <span>{t("analysis.meanTone")}: <strong className="text-stone-800">{formatMean(tone.mean)}</strong></span>
-      <span>{t("analysis.analyzedPixels")}: <strong className="text-stone-800">{tone.sampleCount}</strong></span>
-      <span className="col-span-2">
-        {t("toneLab.clipping")}: <strong className="text-stone-800">
+    <div className="grid gap-x-6 gap-y-1 tabular-nums text-muted sm:grid-cols-2">
+      <span>{t("analysis.meanTone")}: <strong className="font-semibold text-ink">{formatMean(tone.mean)}</strong></span>
+      <span>{t("analysis.analyzedPixels")}: <strong className="font-semibold text-ink">{tone.sampleCount}</strong></span>
+      <span className="sm:col-span-2">
+        {t("toneLab.clipping")}: <strong className="font-semibold text-ink">
           {formatPercent(tone.clippedBlack ?? 0, tone.sampleCount)} {t("toneLab.black")}
           {" · "}
           {formatPercent(tone.clippedWhite ?? 0, tone.sampleCount)} {t("toneLab.white")}
@@ -170,12 +172,12 @@ export function ToneLab({ project, assets, analyses, client }: ToneLabProps) {
     t,
   ]);
 
-  const updateParameter = (parameter: keyof ToneVariantParameters, value: string) => {
+  const updateParameter = (parameter: keyof ToneVariantParameters, value: number) => {
     setVariantParameters((current) => ({
       ...current,
       [selectedVariant]: clampToneVariantParameters(selectedVariant, {
         ...current[selectedVariant],
-        [parameter]: Number(value),
+        [parameter]: value,
       }),
     }));
   };
@@ -187,29 +189,36 @@ export function ToneLab({ project, assets, analyses, client }: ToneLabProps) {
     }));
   };
 
+  const defaultParameters = getToneVariantParameters(selectedVariant);
+
   if (assets.length === 0) {
-    return <p className="text-sm text-stone-500">{t("toneLab.empty")}</p>;
+    return (
+      <div className="grid gap-4">
+        <SectionHeader id="tone-lab-heading" title={t("toneLab.heading")} description={t("toneLab.description")} />
+        <p className="text-muted">{t("toneLab.empty")}</p>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-700">{t("toneLab.eyebrow")}</p>
-          <h2 id="tone-lab-heading" className="mt-2 text-xl font-semibold">{t("toneLab.heading")}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-500">{t("toneLab.description")}</p>
-        </div>
-        <label className="grid gap-1 text-xs font-medium text-stone-600">
-          {t("toneLab.source")}
-          <select
+    <div className="grid gap-5">
+      <SectionHeader
+        id="tone-lab-heading"
+        title={t("toneLab.heading")}
+        description={t("toneLab.description")}
+        actions={(
+          <Segmented
+            label={t("toneLab.source")}
             value={asset?.role ?? selectedRole}
-            onChange={(event) => setSelectedRole(event.target.value as AssetRole)}
-            className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm"
-          >
-            {availableRoles.map((role) => <option key={role} value={role}>{t(role === "reference" ? "roles.reference" : "roles.artwork")}</option>)}
-          </select>
-        </label>
-      </div>
+            options={(["reference", "artwork"] as const).map((role) => ({
+              value: role,
+              label: t(role === "reference" ? "roles.reference" : "roles.artwork"),
+              disabled: !availableRoles.includes(role),
+            }))}
+            onChange={setSelectedRole}
+          />
+        )}
+      />
       <div className="flex flex-wrap gap-2" role="group" aria-label={t("toneLab.variants")}>
         {toneVariantKeys.map((variant) => (
           <button
@@ -217,71 +226,58 @@ export function ToneLab({ project, assets, analyses, client }: ToneLabProps) {
             type="button"
             aria-pressed={selectedVariant === variant}
             onClick={() => setSelectedVariant(variant)}
-            className={`rounded-full border px-3 py-2 text-xs font-semibold ${
+            className={`min-h-control cursor-pointer rounded-full border px-4 py-1 transition-colors duration-150 ${
               selectedVariant === variant
-                ? "border-emerald-700 bg-emerald-800 text-white"
-                : "border-stone-200 bg-white text-stone-700 hover:border-emerald-300"
+                ? "border-line-control bg-raised font-bold"
+                : "border-transparent font-medium hover:bg-sunken"
             }`}
           >
             {t(`toneLab.variant.${variant}`)}
           </button>
         ))}
       </div>
-      <div className="rounded-xl border border-stone-200 bg-stone-50 p-4">
+      <div className="grid gap-4 border-t border-line pt-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-stone-800">{t("toneLab.controls")}</h3>
-          <button
-            type="button"
-            onClick={resetParameters}
-            className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:border-emerald-300"
-          >
-            {t("toneLab.reset")}
-          </button>
+          <Heading level={3}>{t("toneLab.controls")}</Heading>
+          <Button icon={RotateCcw} onClick={resetParameters}>{t("toneLab.reset")}</Button>
         </div>
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
           {(["exposure", "contrast"] as const).map((parameter) => {
             const bounds = selectedBounds[parameter];
-            const value = selectedParameters[parameter];
             return (
-              <label key={parameter} className="grid gap-2 text-xs font-medium text-stone-600">
-                <span className="flex justify-between gap-3">
-                  <span>{t(`toneLab.${parameter}`)}</span>
-                  <output>{value.toFixed(2)}</output>
-                </span>
-                <input
-                  type="range"
-                  min={bounds.min}
-                  max={bounds.max}
-                  step={bounds.step}
-                  value={value}
-                  aria-label={t(`toneLab.${parameter}`)}
-                  onChange={(event) => updateParameter(parameter, event.target.value)}
-                  className="accent-emerald-700"
-                />
-              </label>
+              <Slider
+                key={parameter}
+                label={t(`toneLab.${parameter}`)}
+                min={bounds.min}
+                max={bounds.max}
+                step={bounds.step}
+                defaultValue={defaultParameters[parameter]}
+                value={selectedParameters[parameter]}
+                onChange={(value) => updateParameter(parameter, value)}
+              />
             );
           })}
         </div>
       </div>
-      {status && <p role="status" className="text-xs text-stone-500">{status}</p>}
-      {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <figure className="rounded-xl border border-stone-200 bg-white p-4">
-          <figcaption className="text-sm font-semibold">{t("toneLab.original")}</figcaption>
-          <div className="mt-3 grid min-h-56 place-items-center rounded-lg bg-stone-100 p-3">
+      {status && <StatusMessage>{status}</StatusMessage>}
+      {error && <StatusMessage kind="failure">{error}</StatusMessage>}
+      <div className="grid gap-6 border-t border-line pt-5 lg:grid-cols-2">
+        <figure className="grid min-w-0 content-start gap-3">
+          <figcaption className="type-subheading text-ink">{t("toneLab.original")}</figcaption>
+          <Mount className="grid min-h-56 place-items-center p-3">
             {originalUrl && <img src={originalUrl} alt={t("toneLab.originalAlt")} className="block h-auto max-h-72 w-auto max-w-full object-contain" />}
-          </div>
+          </Mount>
           {analysis && <><ToneMetrics tone={analysis.tone} /><Histogram tone={analysis.tone} label={t("toneLab.originalHistogram")} /></>}
         </figure>
-        <figure className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
-          <figcaption className="text-sm font-semibold">{t(`toneLab.variant.${selectedVariant}`)}</figcaption>
-          <div className="mt-3 grid min-h-56 place-items-center rounded-lg bg-stone-100 p-3">
+        <figure className="grid min-w-0 content-start gap-3">
+          <figcaption className="type-subheading text-ink">{t(`toneLab.variant.${selectedVariant}`)}</figcaption>
+          <Mount className="grid min-h-56 place-items-center p-3">
             {variantResult && <VariantCanvas result={variantResult} />}
-          </div>
+          </Mount>
           {variantResult && <><ToneMetrics tone={variantResult.tone} /><Histogram tone={variantResult.tone} label={t("toneLab.variantHistogram")} /></>}
         </figure>
       </div>
-      <p className="text-xs leading-5 text-stone-500">{t("toneLab.caveat")}</p>
+      <p className="type-meta text-muted">{t("toneLab.caveat")}</p>
     </div>
   );
 }

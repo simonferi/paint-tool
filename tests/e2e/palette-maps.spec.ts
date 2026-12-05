@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { chooseOption, expect, test } from "./fixtures";
 import { readFile } from "node:fs/promises";
 
 test("extracts a local palette, shows maps, and downloads labeled PNGs", async ({ page }, testInfo) => {
@@ -42,13 +42,13 @@ test("extracts a local palette, shows maps, and downloads labeled PNGs", async (
   await expect(page.getByRole("img", { name: /szín területtérképe/ })).toHaveCount(4);
   await expect(page.getByRole("list").getByText(/1 · #[0-9A-F]{6}/)).toBeVisible();
 
-  await page.getByLabel("Kontúrok megjelenítése").uncheck();
+  await page.getByRole("switch", { name: "Kontúrok megjelenítése" }).uncheck();
   await expect(page.getByRole("img", { name: /Számozott palettatérkép/ })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Minden projektbeállítás automatikusan elmentve." }))
     .toBeVisible();
   await page.reload();
   await expect(page.getByText("Mentett paletta betöltve: 4 szín.")).toBeVisible();
-  await expect(page.getByLabel("Kontúrok megjelenítése")).not.toBeChecked();
+  await expect(page.getByRole("switch", { name: "Kontúrok megjelenítése" })).not.toBeChecked();
 
   const numberedDownloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Számozott palettatérkép letöltése PNG-fájlként" }).click();
@@ -137,10 +137,10 @@ test("extracts the palette only from the selected active crop area", async ({ pa
 
   await expect(page.getByRole("heading", { name: "aktiv-terulet.png" })).toBeVisible();
   await page.getByLabel("Képarány-keret").selectOption("1:1");
-  await page.getByLabel("Keret művelete").selectOption("crop");
-  await page.getByLabel("Keret mérete").fill("0.25");
-  await page.getByLabel("Vízszintes pozíció").fill("1");
-  await page.getByLabel("Függőleges pozíció").fill("1");
+  await chooseOption(page, "Keret művelete", "Referencia vágása");
+  await page.getByRole("slider", { name: "Keret mérete" }).fill("0.25");
+  await page.getByRole("slider", { name: "Vízszintes pozíció" }).fill("1");
+  await page.getByRole("slider", { name: "Függőleges pozíció" }).fill("1");
   await page.getByLabel("Palettaszínek száma").selectOption("4");
   await page.getByRole("button", { name: "Paletta készítése" }).click();
 

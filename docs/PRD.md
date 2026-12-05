@@ -51,7 +51,7 @@ The application is a decision-support tool. The artist makes the final compositi
 
 ### FR-01 — Image import and comparison
 
-- Users can upload a reference image and an image of the work in progress.
+- Users can upload a reference image and an image of the work in progress, either by dropping a file on the image's drop zone or by choosing it from the device. A file that is not a supported image is refused in place with the accepted formats.
 - The upload area shows a proportionally scaled thumbnail of the complete image and its aspect ratio.
 - Composition frames and selected guides appear over the images.
 - Users can compare the aspect ratios and tone distributions of the reference and in-progress images.
@@ -118,6 +118,9 @@ The application is a decision-support tool. The artist makes the final compositi
 
 - Arrange the interface in painting workflow order: image upload, composition and tone review, palette and maps, then paint planning.
 - Provide visible, keyboard-accessible navigation between sections.
+- Keep the application chrome (name, projects, language, appearance, and section navigation) visually apart from the working content, and present each workflow section as one clearly bounded area with a single title and at most one primary action.
+- Offer a light and a dark appearance. The user chooses Light, Dark, or System; System follows the device and is the default. Remember the choice on the device, independently of projects, and apply it without a reload.
+- The appearance affects only the interface. Uploaded images, tone previews, palette colors, maps, and exported files are identical in both appearances.
 
 ### FR-11 — Physically informed paint-mixing model
 
@@ -158,7 +161,11 @@ The application is a decision-support tool. The artist makes the final compositi
 - **Image framing:** The original image is immutable; crop and canvas extension must remain visually distinct and produce consistent downstream results.
 - **Persistence:** Project metadata must not need to be re-entered after a reload or project switch.
 - **Internationalization:** User-facing strings must come from resources; support English, Slovak, Czech, and Hungarian.
-- **Accessibility:** Provide labeled controls, keyboard interaction, status announcements, and sufficient contrast.
+- **Accessibility:** Provide labeled controls, keyboard interaction, status announcements, and sufficient contrast. In both appearances, text meets WCAG 2.1 AA contrast, state indicators and the focus ring reach at least 3:1, every state is also conveyed by text, icon, weight, fill, or position, and the same focus ring is visible on every interactive element.
+- **Appearance:** Interface colors, type, spacing, and controls follow one design language, documented in the [design manual](design-manual.md), in a light and a dark variant. Images and maps are shown on a neutral grey mount so the interface does not tint the perception of their colors.
+- **Typography:** The interface typefaces are bundled with the application, render offline, and cover English, Slovak, Czech, and Hungarian; no font is requested from a third-party host.
+- **Responsiveness:** Labels and controls wrap or grow instead of clipping in all four languages down to a 320 px wide viewport, without sideways scrolling of the page.
+- **Motion:** State transitions are brief (150 ms at most) and are instant when the device requests reduced motion.
 - **Extensibility:** Requirements must not mandate the current browser technology or RGB mixing algorithm.
 
 ## 8. Acceptance criteria

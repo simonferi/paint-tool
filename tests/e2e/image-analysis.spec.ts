@@ -187,7 +187,7 @@ test("compares the original with a worker-generated tone variant", async ({ page
     buffer: Buffer.from(pngBase64, "base64"),
   });
 
-  await expect(page.getByRole("heading", { name: "Tónuslabor" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Tónuslabor" }).getByRole("heading", { name: "Tónuslabor" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Világos tónus" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("Eredeti tónushisztogram")).toBeVisible();
   await expect(page.getByLabel("Változat tónushisztogramja")).toBeVisible();
@@ -197,6 +197,10 @@ test("compares the original with a worker-generated tone variant", async ({ page
   await exposure.fill("0.5");
   await expect(exposure).toHaveValue("0.5");
   await page.getByRole("button", { name: "Alapértékek visszaállítása" }).click();
+  await expect(exposure).toHaveValue("0.18");
+  await expect(page.getByRole("button", { name: "Visszaállítás: Expozíció" })).toBeDisabled();
+  await exposure.fill("0.4");
+  await page.getByRole("button", { name: "Visszaállítás: Expozíció" }).click();
   await expect(exposure).toHaveValue("0.18");
   await page.getByRole("button", { name: "Dramatikus" }).click();
   await expect(page.getByRole("button", { name: "Dramatikus" })).toHaveAttribute("aria-pressed", "true");

@@ -1,6 +1,5 @@
 export const en = {
   app: {
-    eyebrow: "LOCAL PAINTING WORKSPACE",
     description: "Local projects, composition guides and numbered palette maps.",
     localProcessing: "Processed locally",
     language: "Language",
@@ -17,6 +16,16 @@ export const en = {
     languageSlovak: "Slovenčina",
     languageCzech: "Čeština",
     languageHungarian: "Magyar",
+    appearance: "Appearance",
+    appearanceLight: "Light",
+    appearanceDark: "Dark",
+    appearanceSystem: "System",
+  },
+  controls: {
+    decrease: "Decrease: {{label}}",
+    increase: "Increase: {{label}}",
+    sliderValue: "Value: {{label}}",
+    sliderReset: "Reset: {{label}}",
   },
   roles: {
     reference: "Reference",
@@ -82,10 +91,11 @@ export const en = {
     consentDeclined: "The image was not saved because local IndexedDB storage was not approved.",
     missingProjectImage: "Upload an image to see a preview.",
     fileSaveError: "Could not process the image.",
+    dropHint: "Drop an image here or choose a file.",
+    unsupportedFile: "This file is not a supported image.",
   },
   analysis: {
     heading: "Analysis results",
-    eyebrow: "STORED ASSETS",
     empty: "Uploaded images will appear here after their first analysis.",
     unavailable: "Analysis is not available yet.",
     meanTone: "Mean tone",
@@ -97,7 +107,6 @@ export const en = {
     compositionEyebrow: "2 · COMPOSITION",
   },
   toneLab: {
-    eyebrow: "TONE LAB",
     heading: "Tone Lab",
     description: "Compare the original with visual tone variants before making a painting decision.",
     source: "Source image",
@@ -186,7 +195,6 @@ export const en = {
     },
   },
   palette: {
-    eyebrow: "3 · PALETTE AND MAPS",
     heading: "Color palette and area maps",
     description: "Images are quantized locally in the browser. The longest side of each map is 1000 pixels.",
     source: "Palette source image",
@@ -229,7 +237,6 @@ export const en = {
     mapsFailed: "Palette is still saved locally, but saving to the project folder failed.",
   },
   paint: {
-    eyebrow: "4 · PAINT PLANNING",
     heading: "Paint inventory, mixing suggestions and quantity estimates",
     description: "Paint details and palette-color notes are stored only on this device. The inventory does not track the amount currently available.",
     loadInventory: "Loading local paint inventory…",
@@ -272,8 +279,6 @@ export const en = {
     editPaint: "Edit paint details",
     savePaint: "Save paint",
     cancelEdit: "Cancel editing",
-    edit: "Edit",
-    delete: "Delete",
     editPaintLabel: "Edit: {{name}}",
     deletePaintLabel: "Delete: {{name}}",
     saveError: "Could not save paint: {{details}}",
@@ -350,7 +355,6 @@ export const en = {
 
 export const sk = {
   app: {
-    eyebrow: "LOKÁLNE MAĽOVACIE PRACOVISKO",
     description: "Lokálne projekty, kompozičné vodidlá a číslované mapy paliet.",
     localProcessing: "Spracovanie prebieha lokálne",
     language: "Jazyk",
@@ -367,6 +371,16 @@ export const sk = {
     languageSlovak: "Slovenčina",
     languageCzech: "Čeština",
     languageHungarian: "Magyar",
+    appearance: "Vzhľad",
+    appearanceLight: "Svetlý",
+    appearanceDark: "Tmavý",
+    appearanceSystem: "Systém",
+  },
+  controls: {
+    decrease: "Znížiť: {{label}}",
+    increase: "Zvýšiť: {{label}}",
+    sliderValue: "Hodnota: {{label}}",
+    sliderReset: "Obnoviť: {{label}}",
   },
   roles: {
     reference: "Referencia",
@@ -432,10 +446,11 @@ export const sk = {
     consentDeclined: "Obrázok sa neuložil, pretože nebolo povolené lokálne úložisko IndexedDB.",
     missingProjectImage: "Nahrajte obrázok, aby sa zobrazil náhľad.",
     fileSaveError: "Obrázok sa nepodarilo spracovať.",
+    dropHint: "Presuňte sem obrázok alebo vyberte súbor.",
+    unsupportedFile: "Tento súbor nie je podporovaný obrázok.",
   },
   analysis: {
     heading: "Výsledky analýzy",
-    eyebrow: "ULOŽENÉ SÚBORY",
     empty: "Nahrané obrázky sa tu zobrazia po prvej analýze.",
     unavailable: "Analýza zatiaľ nie je dostupná.",
     meanTone: "Priemerný tón",
@@ -447,7 +462,6 @@ export const sk = {
     compositionEyebrow: "2 · KOMPOZÍCIA",
   },
   toneLab: {
-    eyebrow: "LABORATÓRIUM TÓNOV",
     heading: "Laboratórium tónov",
     description: "Porovnajte originál s vizuálnymi tónovými variáciami pred maliarskym rozhodnutím.",
     source: "Zdrojový obrázok",
@@ -536,7 +550,6 @@ export const sk = {
     },
   },
   palette: {
-    eyebrow: "3 · PALETA A MAPY",
     heading: "Farebná paleta a mapy plôch",
     description: "Obrázky sa kvantizujú lokálne v prehliadači. Najdlhšia strana každej mapy má 1000 pixelov.",
     source: "Zdrojový obrázok palety",
@@ -579,7 +592,6 @@ export const sk = {
     mapsFailed: "Paleta zostala uložená lokálne, ale uloženie do priečinka projektu zlyhalo.",
   },
   paint: {
-    eyebrow: "4 · PLÁNOVANIE FARIEB",
     heading: "Zásoby farieb, návrhy miešania a odhad množstva",
     description: "Údaje o farbách a poznámky k farbám palety sa ukladajú iba v tomto zariadení. Zásoby nesledujú aktuálne dostupné množstvo.",
     loadInventory: "Načítavajú sa lokálne zásoby farieb…",
@@ -622,8 +634,6 @@ export const sk = {
     editPaint: "Upraviť údaje farby",
     savePaint: "Uložiť farbu",
     cancelEdit: "Zrušiť úpravy",
-    edit: "Upraviť",
-    delete: "Odstrániť",
     editPaintLabel: "Upraviť: {{name}}",
     deletePaintLabel: "Odstrániť: {{name}}",
     saveError: "Farbu sa nepodarilo uložiť: {{details}}",
@@ -700,7 +710,6 @@ export const sk = {
 
 export const cs = {
   app: {
-    eyebrow: "LOKÁLNÍ MALÍŘSKÝ PRACOVNÍ PROSTOR",
     description: "Lokální projekty, kompoziční vodítka a číslované mapy palety.",
     localProcessing: "Zpracovává se lokálně",
     language: "Jazyk",
@@ -717,6 +726,16 @@ export const cs = {
     languageSlovak: "Slovenčina",
     languageCzech: "Čeština",
     languageHungarian: "Magyar",
+    appearance: "Vzhled",
+    appearanceLight: "Světlý",
+    appearanceDark: "Tmavý",
+    appearanceSystem: "Systém",
+  },
+  controls: {
+    decrease: "Snížit: {{label}}",
+    increase: "Zvýšit: {{label}}",
+    sliderValue: "Hodnota: {{label}}",
+    sliderReset: "Obnovit: {{label}}",
   },
   roles: {
     reference: "Reference",
@@ -782,10 +801,11 @@ export const cs = {
     consentDeclined: "Obrázek nebyl uložen, protože nebylo schváleno místní úložiště IndexedDB.",
     missingProjectImage: "Nahrajte obrázek pro zobrazení náhledu.",
     fileSaveError: "Obrázek se nepodařilo zpracovat.",
+    dropHint: "Přetáhněte sem obrázek nebo vyberte soubor.",
+    unsupportedFile: "Tento soubor není podporovaný obrázek.",
   },
   analysis: {
     heading: "Výsledky analýzy",
-    eyebrow: "ULOŽENÉ SOUBORY",
     empty: "Nahrané obrázky se zde zobrazí po první analýze.",
     unavailable: "Analýza zatím není k dispozici.",
     meanTone: "Průměrný tón",
@@ -797,7 +817,6 @@ export const cs = {
     compositionEyebrow: "2 · KOMPOZICE",
   },
   toneLab: {
-    eyebrow: "LABORATOŘ TÓNŮ",
     heading: "Laboratoř tónů",
     description: "Porovnejte originál s vizuálními tónovými variantami před malířským rozhodnutím.",
     source: "Zdrojový obrázek",
@@ -886,7 +905,6 @@ export const cs = {
     },
   },
   palette: {
-    eyebrow: "3 · PALETA A MAPY",
     heading: "Barevná paleta a mapy ploch",
     description: "Obrázky se kvantizují lokálně v prohlížeči. Nejdelší strana každé mapy má 1000 pixelů.",
     source: "Zdrojový obrázek palety",
@@ -929,7 +947,6 @@ export const cs = {
     mapsFailed: "Paleta zůstala uložena lokálně, ale uložení do složky projektu selhalo.",
   },
   paint: {
-    eyebrow: "4 · PLÁNOVÁNÍ BAREV",
     heading: "Zásoby barev, návrhy míchání a odhad množství",
     description: "Údaje o barvách a poznámky k barvám palety se ukládají pouze v tomto zařízení. Zásoby nesledují aktuálně dostupné množství.",
     loadInventory: "Načítání místních zásob barev…",
@@ -972,8 +989,6 @@ export const cs = {
     editPaint: "Upravit údaje barvy",
     savePaint: "Uložit barvu",
     cancelEdit: "Zrušit úpravy",
-    edit: "Upravit",
-    delete: "Odstranit",
     editPaintLabel: "Upravit: {{name}}",
     deletePaintLabel: "Odstranit: {{name}}",
     saveError: "Barvu se nepodařilo uložit: {{details}}",
@@ -1050,7 +1065,6 @@ export const cs = {
 
 export const hu = {
   app: {
-    eyebrow: "HELYI FESTŐMŰHELY",
     description: "Helyi projektek, kompozíciós segédvonalak és számozott palettatérképek.",
     localProcessing: "Helyi feldolgozás",
     language: "Nyelv",
@@ -1067,6 +1081,16 @@ export const hu = {
     languageSlovak: "Slovenčina",
     languageCzech: "Čeština",
     languageHungarian: "Magyar",
+    appearance: "Megjelenés",
+    appearanceLight: "Világos",
+    appearanceDark: "Sötét",
+    appearanceSystem: "Rendszer",
+  },
+  controls: {
+    decrease: "Csökkentés: {{label}}",
+    increase: "Növelés: {{label}}",
+    sliderValue: "Érték: {{label}}",
+    sliderReset: "Visszaállítás: {{label}}",
   },
   roles: {
     reference: "Referencia",
@@ -1132,10 +1156,11 @@ export const hu = {
     consentDeclined: "A képet nem mentettük el, mert a helyi IndexedDB-tároláshoz nem adtál engedélyt.",
     missingProjectImage: "Tölts fel egy képet az előnézethez.",
     fileSaveError: "A kép feldolgozása nem sikerült.",
+    dropHint: "Húzz ide egy képet, vagy válassz fájlt.",
+    unsupportedFile: "Ez a fájl nem támogatott kép.",
   },
   analysis: {
     heading: "Elemzési eredmények",
-    eyebrow: "ELTÁROLT ASSETEK",
     empty: "A feltöltött képek itt jelennek meg az első elemzés után.",
     unavailable: "Elemzés még nem érhető el.",
     meanTone: "Átlagos tónus",
@@ -1147,7 +1172,6 @@ export const hu = {
     compositionEyebrow: "2 · KOMPOZÍCIÓ",
   },
   toneLab: {
-    eyebrow: "TÓNUSLABOR",
     heading: "Tónuslabor",
     description: "Hasonlítsd össze az eredetit vizuális tónusváltozatokkal, mielőtt festési döntést hozol.",
     source: "Forráskép",
@@ -1236,7 +1260,6 @@ export const hu = {
     },
   },
   palette: {
-    eyebrow: "3 · PALETTA ÉS TÉRKÉPEK",
     heading: "Színpaletta és területtérképek",
     description: "A képet helyben, a böngészőben csoportosítjuk. A térképek legnagyobb oldala 1000 képpont.",
     source: "Paletta forrásképe",
@@ -1279,7 +1302,6 @@ export const hu = {
     mapsFailed: "A paletta helyben megmaradt, de a projektmappába mentés nem sikerült.",
   },
   paint: {
-    eyebrow: "4 · FESTÉKTERVEZÉS",
     heading: "Festékkészlet, keverési javaslatok és mennyiségbecslés",
     description: "A festékadatok és a palettaszínekhez mentett jegyzetek csak ezen az eszközön tárolódnak. A festékkészlet nem követi a ténylegesen rendelkezésre álló mennyiséget.",
     loadInventory: "A helyi festékkészlet betöltése…",
@@ -1322,8 +1344,6 @@ export const hu = {
     editPaint: "Festék adatainak szerkesztése",
     savePaint: "Festék mentése",
     cancelEdit: "Szerkesztés megszakítása",
-    edit: "Szerkesztés",
-    delete: "Törlés",
     editPaintLabel: "Szerkesztés: {{name}}",
     deletePaintLabel: "Törlés: {{name}}",
     saveError: "A festék mentése nem sikerült: {{details}}",

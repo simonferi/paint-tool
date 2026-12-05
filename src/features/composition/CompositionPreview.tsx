@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import i18nInstance from "../../i18n";
 import type { CompositionCrop, CompositionPlan, Project, ProjectAsset } from "../../domain";
 import { assetStorage } from "../../storage";
+import { useThemePreference } from "../../app/theme";
+import { Mount, StatusMessage } from "../../ui";
 import { drawCompositionPreview, getPreviewLayout, getTargetRatio, type PreviewLayout } from "./geometry";
 
 type Interaction =
@@ -42,6 +44,7 @@ export function CompositionPreview({
   onCropFrameChange?: (crop: CompositionCrop) => void;
 }) {
   const { t } = useTranslation();
+  const { theme } = useThemePreference();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const interactionRef = useRef<Interaction | null>(null);
@@ -116,9 +119,10 @@ export function CompositionPreview({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !image) return;
-    const render = () => drawCompositionPreview(canvas, image, plan);
-    render();
-  }, [image, plan]);
+    // The mount behind the image is chrome and follows the theme; the image and its guides do not.
+    const mountColor = getComputedStyle(document.documentElement).getPropertyValue("--matte").trim();
+    drawCompositionPreview(canvas, image, plan, mountColor);
+  }, [image, plan, theme]);
 
   function startInteraction(
     event: PointerEvent<HTMLDivElement | HTMLButtonElement>,
@@ -195,16 +199,18 @@ export function CompositionPreview({
   } : undefined;
 
   return (
-    <figure className="min-w-0">
-      <figcaption className="mb-2 flex items-center justify-between text-xs font-semibold text-stone-700">
-        <span>{asset ? t(asset.role === "reference" ? "roles.reference" : "roles.artwork") : t("composition.previewNoImage")}</span>
+    <figure className="grid min-w-0 content-start gap-2">
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span className="type-label text-ink">
+          {asset ? t(asset.role === "reference" ? "roles.reference" : "roles.artwork") : t("composition.previewNoImage")}
+        </span>
         {asset?.width && asset.height && (
-          <span className="font-normal text-stone-500">{asset.width} × {asset.height} px</span>
+          <span className="type-meta tabular-nums text-muted">{asset.width} × {asset.height} px</span>
         )}
       </figcaption>
-      <div
+      <Mount
         ref={containerRef}
-        className="relative grid h-56 place-items-center overflow-hidden rounded-lg border border-stone-200 bg-stone-100"
+        className="relative grid h-56 place-items-center"
         onPointerMove={updateInteraction}
         onPointerUp={finishInteraction}
         onPointerCancel={finishInteraction}
@@ -218,7 +224,7 @@ export function CompositionPreview({
             )}
           />
         ) : (
-          <p className="px-4 text-center text-xs text-stone-500">{t("composition.previewUpload")}</p>
+          <p className="type-meta px-4 text-center text-muted">{t("composition.previewUpload")}</p>
         )}
         {layout && (
           <div
@@ -226,9 +232,7 @@ export function CompositionPreview({
             aria-hidden={!interactive}
           >
             <div
-              className={`absolute border-2 border-emerald-300 shadow-[0_0_0_1px_rgba(22,28,24,0.65)] ${
-                interactive ? "pointer-events-auto cursor-move" : ""
-              }`}
+              className={`guide-frame absolute ${interactive ? "pointer-events-auto cursor-move" : ""}`}
               style={frameStyle}
               onPointerDown={(event) => startInteraction(event, "move")}
             >
@@ -244,7 +248,7 @@ export function CompositionPreview({
                       key={position}
                       type="button"
                       aria-label={t("composition.resizeHandle", { position })}
-                      className={`pointer-events-auto absolute h-3 w-3 rounded-sm border border-white bg-emerald-700 shadow ${
+                      className={`guide-handle pointer-events-auto absolute h-3 w-3 rounded-[2px] ${
                         position === "nw" ? "-left-1.5 -top-1.5" :
                           position === "ne" ? "-right-1.5 -top-1.5" :
                             position === "sw" ? "-bottom-1.5 -left-1.5" : "-bottom-1.5 -right-1.5"
@@ -257,8 +261,8 @@ export function CompositionPreview({
             </div>
           </div>
         )}
-      </div>
-      {status && <p role="status" className="mt-2 text-xs text-amber-700">{status}</p>}
+      </Mount>
+      {status && <StatusMessage kind="warning">{status}</StatusMessage>}
     </figure>
   );
 }

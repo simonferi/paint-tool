@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { chooseOption, expect, optionOf, test } from "./fixtures";
 
 test("creates a project and opens the upload-analysis shell", async ({ page }) => {
   await page.goto("/");
@@ -16,11 +16,11 @@ test("creates a project and opens the upload-analysis shell", async ({ page }) =
   await expect(page.getByText("3 × 3 rács · oszlopköz: 10 cm · sorköz: 13,33 cm.")).toBeVisible();
   await page.getByLabel("Tervezett magasság (cm)").fill("24");
   await page.getByLabel("Segédvonal-rács").selectOption("custom");
-  await page.getByLabel("Oszlopok száma").fill("10");
-  await page.getByLabel("Sorok száma").fill("6");
+  await page.getByRole("spinbutton", { name: "Oszlopok száma", exact: true }).fill("10");
+  await page.getByRole("spinbutton", { name: "Sorok száma", exact: true }).fill("6");
   await page.getByLabel("Palettaszínek száma").selectOption("8");
   await page.getByLabel("Teljes tervezett festékmennyiség").fill("120");
-  await page.getByLabel("Mennyiség egysége").selectOption("ml");
+  await chooseOption(page, "Mennyiség egysége", "milliliter (ml)");
   await page.getByLabel("Gyártó").fill("Műhely");
   await page.getByLabel("Szín neve").fill("Kobaltkék");
   await expect(page.getByText(/oszlopköz: 3 cm/)).toBeVisible();
@@ -32,11 +32,11 @@ test("creates a project and opens the upload-analysis shell", async ({ page }) =
   await page.reload();
   await expect(page.getByLabel("Képarány-keret")).toHaveValue("custom");
   await expect(page.getByLabel("Segédvonal-rács")).toHaveValue("custom");
-  await expect(page.getByLabel("Oszlopok száma")).toHaveValue("10");
-  await expect(page.getByLabel("Sorok száma")).toHaveValue("6");
+  await expect(page.getByRole("spinbutton", { name: "Oszlopok száma", exact: true })).toHaveValue("10");
+  await expect(page.getByRole("spinbutton", { name: "Sorok száma", exact: true })).toHaveValue("6");
   await expect(page.getByLabel("Palettaszínek száma")).toHaveValue("8");
   await expect(page.getByLabel("Teljes tervezett festékmennyiség")).toHaveValue("120");
-  await expect(page.getByLabel("Mennyiség egysége")).toHaveValue("ml");
+  await expect(optionOf(page, "Mennyiség egysége", "milliliter (ml)")).toBeChecked();
   await expect(page.getByLabel("Gyártó")).toHaveValue("Műhely");
   await expect(page.getByLabel("Szín neve")).toHaveValue("Kobaltkék");
   await expect(page.getByText(/oszlopköz: 3 cm/)).toBeVisible();
