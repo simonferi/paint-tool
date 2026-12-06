@@ -46,7 +46,7 @@ test("migrates an existing project and installs paint-planning stores", async ({
 
   await page.unroute("**/src/main.tsx");
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Korábbi projekt" })).toBeVisible();
+  await expect(page.locator("[data-ui=project-button]")).toContainText("Korábbi projekt");
   await expect(page.getByLabel("Képarány-keret")).toHaveValue("free");
   await expect(page.getByLabel("Segédvonal-rács")).toHaveValue("thirds");
   const schema = await page.evaluate(async () => {

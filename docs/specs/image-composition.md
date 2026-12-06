@@ -7,8 +7,10 @@ Let artists compare the composition of a reference, an in-progress image, and a 
 ## Inputs
 
 - A reference image and an optional image of the work in progress.
-- The TypeScript application shows an immediate preview and aspect ratio in the upload area. The image remains available after project changes and reloads until it is replaced.
-- The thumbnail shows the complete image, preserves its original aspect ratio, and fits the available space without cropping its edges.
+- Each image has a slot in the Images step: the reference is required, the work in progress optional. A slot holds the upload action, a preview shown as soon as a file is chosen, and beneath the preview the file name, the pixel dimensions, the aspect ratio, and where the file is stored. A slot that already holds an image labels its action as replacing the image; after a replacement the preview and every detail belong to the new file. The image remains available after project changes and reloads until it is replaced.
+- The preview shows the complete image, preserves its original aspect ratio, and fits the available space without cropping its edges.
+- If a stored image cannot be read, its slot says so and offers the upload action.
+- Tone measurements of the images — mean tone, tone distribution, and clipping — are shown in the Tone step, with the previews they describe.
 - Aspect ratio: unconstrained view, a preset ratio, or a custom ratio based on user-entered dimensions in centimeters.
 - Planned width and height in centimeters.
 - Grid type and its parameters.
@@ -35,7 +37,10 @@ The frame uses the planned canvas ratio `W / H`, where `W` and `H` are the plann
 
 ### Interaction, display, and persistence
 
-- Provide a visible draggable frame with proportional corner handles, plus accessible sliders and numeric fields for scale and horizontal/vertical position. Support pointer, touch, and keyboard input.
+- The previews are the dominant element of the Composition step. The reference and the work in progress are shown at equal size with the same frame and guides; with only a reference, its preview uses the available width and no blank second preview is shown. From 1024 px width the controls stand in a column beside the previews, below that they follow the previews.
+- The essential controls are always visible: the frame operation, the aspect ratio, the planned width and height, the guide grid, and the fields the chosen grid type needs.
+- Provide a visible draggable frame with proportional corner handles, plus accessible sliders and numeric fields for scale and horizontal/vertical position. Support pointer, touch, and keyboard input. The sliders and their reset actions sit in a fine-tuning disclosure that is closed by default, opens in place, is operated with the keyboard like any other control, and keeps its values while closed.
+- A one-line summary by the previews states the resulting grid — the column and row counts and, once the planned dimensions are known, the spacing in centimeters — and follows every change.
 - Show the area outside the frame with a darkened or faded overlay while keeping the active frame legible. In Change canvas size mode, distinguish blank extension inside the frame from the dimmed outside area.
 - Provide a mode-default reset: the largest target-ratio crop that fits for Crop, or the smallest frame that contains the full source image for Change canvas size. Also allow restoring the unmodified full-image state.
 - Provide an unmodified full-image state. Until the user selects Crop or Change canvas size, keep the full source image as the downstream input; allow the user to return to this state without deleting the source.
@@ -43,6 +48,17 @@ The frame uses the planned canvas ratio `W / H`, where `W` and `H` are the plann
 - If planned dimensions change the target ratio, preserve the frame center and scale as far as possible, recalculate its locked-ratio geometry, and clamp it to valid bounds for the current mode. Show feedback if clamping changes the requested size or position.
 - When a reference image is replaced, do not apply the old asset's saved coordinates to the new image; initialize a new default frame and explain that it can be adjusted.
 - If planned dimensions are missing or non-positive, disable ratio-locked framing and show an explanatory message. Do not fall back silently to a different ratio.
+- Composition settings are saved automatically shortly after a change, without any action by the user. The step's status region states that the settings are being saved, are saved, or could not be saved and why.
+- An invalid value — a custom aspect ratio without dimensions, a column or row count outside 1–100, a grid too dense to draw, a missing cell size — is explained beside the fields it concerns. The step then shows Needs attention in the step navigation, and nothing is saved until the value is corrected.
+- A preview is drawn when its step is shown. Opening the Composition step after another step, or after loading the page on another step, shows the previews at their full size.
+
+## Tone review
+
+- The Tone step shows the source selector and the variant chooser first, then the original and the selected variant in two previews of equal size with the same fit rules and captions.
+- Each preview carries its measurements in one compact row — mean tone, clipping, analyzed pixels — and its tone distribution as a small chart with the count of each range written out as text.
+- Exposure and contrast, each with its reset, and the action that restores the variant's defaults sit in an adjustment disclosure that is closed by default and keeps its values while closed.
+- The note that tone variants are screen-based aids stays visible beside the comparison.
+- Without an uploaded image the step shows what is missing and a link to the Images step instead of blank previews.
 
 ## Crop and canvas-size frame
 
@@ -89,7 +105,7 @@ Let `W` and `H` be the planned canvas width and height in centimeters.
 - Changes to framing or grid settings update previews, analysis that depends on the reference region, palette maps, and available exports.
 - Do not reuse analyses or palette results created from the full image or a different crop frame.
 - Grids and framing are non-destructive transforms/overlays and do not modify the source image.
-- Status text shows the selected column/row counts or calculated spacing in centimeters. Invalid dimensions or overly dense settings must not produce a misleading grid.
+- The summary by the previews shows the selected column/row counts or calculated spacing in centimeters. Invalid dimensions or overly dense settings must not produce a misleading grid.
 - Aspect ratio, dimensions, and grid settings are automatically saved as project metadata and restored after a project switch or reload.
 - Framing changes must not invalidate or rewrite the stored original image or its source dimensions.
 
@@ -98,9 +114,11 @@ Let `W` and `H` be the planned canvas width and height in centimeters.
 1. `30 × 24 cm`, 10 columns and 6 rows: show `3 cm` and `4 cm` spacing.
 2. `30 × 24 cm` with a 4 cm square grid: show 7 interior vertical and 5 interior horizontal lines; edge cells may differ in size.
 3. A 10 × 10 grid appears on every image preview and palette map and is included in exported PNG files.
-4. Empty dimensions or invalid division counts produce an explanatory status.
+4. Empty dimensions or invalid division counts are explained beside the fields concerned, and the Composition step shows Needs attention.
 5. In Crop mode, moving or resizing the frame never extends outside the image; tone analysis, palette maps, and exports use the selected region, while the original file remains intact.
 6. In Change canvas size mode, the complete source image remains visible within the frame, added area is visibly blank and excluded from palette-area calculations, and movement never clips source pixels.
 7. Dragging, proportional resizing, and keyboard adjustments preserve the planned aspect ratio. The outside-frame overlay remains visible, and the framing state restores after reload.
 8. Changing planned dimensions updates the frame ratio, preserves its position/size as far as mode constraints allow, and visibly reports any required clamping.
 9. A project with no selected framing operation continues to use the full source image. Restoring this state removes framing effects from downstream analysis and maps without changing the uploaded file.
+10. On a 1440 × 900 screen with both images uploaded, both previews and every essential control are visible without scrolling.
+11. A keyboard user opens the fine-tuning disclosure and changes the frame size; the frame on the preview follows, and the value is still there after the disclosure is closed and opened again.

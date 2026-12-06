@@ -5,8 +5,12 @@ import {
   createProject,
   expect,
   fourColourPng,
+  makePalette,
+  openStep,
   openWithAppearance,
   optionOf,
+  projectButton,
+  switchProject,
   test,
   themes,
   tokenColour,
@@ -133,8 +137,8 @@ test.describe("appearance control", () => {
     await expect(optionOf(page, "Megjelenés", "Sötét")).toBeChecked();
     await expect(root(page)).toHaveAttribute("data-theme", "dark");
 
-    await page.getByRole("button", { name: /Első projekt/ }).click();
-    await expect(page.getByRole("heading", { name: "Első projekt" })).toBeVisible();
+    await switchProject(page, "Első projekt");
+    await expect(projectButton(page)).toContainText("Első projekt");
     await expect(optionOf(page, "Megjelenés", "Sötét")).toBeChecked();
     await expect(root(page)).toHaveAttribute("data-theme", "dark");
 
@@ -150,8 +154,8 @@ for (const theme of themes) {
       await createProject(page, "Keret és lap");
       for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
         await page.setViewportSize(size);
-        expect(await backgroundBehind(page, "header.on-frame")).toBe(await tokenColour(page, "frame"));
-        expect(await backgroundBehind(page, "aside")).toBe(await tokenColour(page, "frame"));
+        expect(await backgroundBehind(page, "[data-ui=top-bar]")).toBe(await tokenColour(page, "frame"));
+        expect(await backgroundBehind(page, "[data-ui=step-navigation]")).toBe(await tokenColour(page, "frame"));
         expect(await backgroundBehind(page, "main")).toBe(await tokenColour(page, "canvas"));
       }
       expect(luminance(await tokenColour(page, "frame"))).toBeLessThan(luminance(await tokenColour(page, "canvas")));
@@ -160,6 +164,7 @@ for (const theme of themes) {
     test("a select opens a list in the theme's colours", async ({ page }) => {
       await openWithAppearance(page, theme);
       await createProject(page, "Lista");
+      await openStep(page, "composition");
       const select = page.getByLabel("Segédvonal-rács");
       await expect(select).toHaveCSS("appearance", "base-select");
       await select.click();
@@ -197,6 +202,8 @@ for (const theme of themes) {
     test("a slider has an 8 px track, a 22 px thumb and a fill that ends under the thumb", async ({ page }) => {
       await openWithAppearance(page, theme);
       await createProject(page, "Csúszka");
+      await openStep(page, "composition");
+      await page.locator("#panel-composition summary").filter({ hasText: "Keret finomhangolása" }).click();
       const slider = page.getByRole("slider", { name: "Vízszintes pozíció" });
       const track = slider.locator("xpath=..");
       const strong = await tokenColour(page, "strong");
@@ -276,12 +283,9 @@ test("exports and swatches do not change with the theme", async ({ page }, testI
   await openWithAppearance(page, "light");
   await createProject(page, "Tartalom");
   await uploadImage(page, 0, "tartalom.png", await fourColourPng(page));
-  await expect(page.getByRole("heading", { name: "tartalom.png" })).toBeVisible();
-  await page.getByLabel("Palettaszínek száma").selectOption("4");
-  await page.getByRole("button", { name: "Paletta készítése" }).click();
-  await expect(page.getByText("A paletta elkészült: 4 szín.")).toBeVisible();
+  await makePalette(page, 4);
 
-  const swatches = () => page.locator("#step-palette [data-ui=swatch]")
+  const swatches = () => page.locator("#panel-palette [data-ui=swatch]")
     .evaluateAll((elements) => elements.map((element) => getComputedStyle(element).backgroundColor));
   async function downloadNumberedMap(name: string): Promise<Buffer> {
     const download = page.waitForEvent("download");
@@ -293,7 +297,7 @@ test("exports and swatches do not change with the theme", async ({ page }, testI
 
   const lightSwatches = await swatches();
   const lightMap = await downloadNumberedMap("light.png");
-  expect(lightSwatches.length).toBeGreaterThanOrEqual(8);
+  expect(lightSwatches.length).toBeGreaterThanOrEqual(4);
 
   await chooseOption(page, "Megjelenés", "Sötét");
   await expect(root(page)).toHaveAttribute("data-theme", "dark");
@@ -308,9 +312,9 @@ test("the composition preview sits on the theme's neutral mount", async ({ page 
   await openWithAppearance(page, "light");
   await createProject(page, "Paszpartu");
   await uploadImage(page, 0, "paszpartu.png", await fourColourPng(page));
-  await expect(page.getByRole("heading", { name: "paszpartu.png" })).toBeVisible();
+  await openStep(page, "composition");
 
-  const canvas = page.locator("#step-composition canvas").first();
+  const canvas = page.locator("#panel-composition canvas").first();
   await expect(canvas).toBeVisible();
   const pixels = () => canvas.evaluate((element) => {
     const preview = element as HTMLCanvasElement;
@@ -346,7 +350,7 @@ test("the composition preview sits on the theme's neutral mount", async ({ page 
   const dark = await pixels();
   expect(dark.mount).not.toBe(light.mount);
   expect(dark.image).toBe(light.image);
-  await expect(page.locator("#step-composition [data-ui=mount]").first())
+  await expect(page.locator("#panel-composition [data-ui=mount]").first())
     .toHaveCSS("background-color", await tokenColour(page, "matte"));
 });
 
@@ -367,12 +371,14 @@ test("both typefaces are served by the application itself", async ({ page }) => 
       display: document.fonts.check('600 40px "Fraunces Variable"', "Árvíztűrő tükörfúrógép"),
       text: document.fonts.check('400 15px "DM Sans Variable"', "Árvíztűrő tükörfúrógép"),
       titleFamily: getComputedStyle(document.querySelector('[data-type-role="display"]') ?? document.body).fontFamily,
+      wordmarkFamily: getComputedStyle(document.querySelector("[data-ui=top-bar] h1") ?? document.body).fontFamily,
       bodyFamily: getComputedStyle(document.body).fontFamily,
     };
   });
   expect(loaded.display).toBe(true);
   expect(loaded.text).toBe(true);
   expect(loaded.titleFamily).toContain("Fraunces Variable");
+  expect(loaded.wordmarkFamily).toContain("Fraunces Variable");
   expect(loaded.bodyFamily).toContain("DM Sans Variable");
   expect(fontRequests.length).toBeGreaterThan(0);
   const origin = new URL(page.url()).origin;

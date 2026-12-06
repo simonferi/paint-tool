@@ -89,7 +89,7 @@ The hierarchy of a screen is carried by type first. There are four heading level
 | — | Meta | DM Sans | 12 / 1.4, `muted` | 400 | hints, captions, units, counts |
 | — | Eyebrow | DM Sans | 12 / 1.3, uppercase, 0.14 em tracking, `muted` | 700 | the one short label above the view title |
 
-- **One of each at the top.** A view has exactly one Display title; a surface has exactly one Title. Levels are not skipped, and a level is never restyled locally to look bigger or smaller.
+- **One of each at the top.** A view has exactly one Display title; the name of a workflow step is the Display title of its view. A surface has at most one Title: the surfaces of a step carry one only when the step has several that need telling apart, and a dialog is titled by a Title. A level is never restyled locally to look bigger or smaller.
 - **Three signals separate the levels**: size (40 → 24 → 18 → 15), family (serif for levels 1–2, sans below) and weight. Secondary information is set apart by the `muted` colour, not by shrinking it below Meta.
 - **Space follows rank.** The space above a title or heading is at least twice the space below it, so a heading belongs visibly to what follows.
 - The wordmark is Fraunces 22 px.
@@ -100,8 +100,8 @@ The hierarchy of a screen is carried by type first. There are four heading level
 
 ## 4. Shape, line and depth
 
-- **Radii.** Pill (fully rounded) for buttons, segmented controls, tags and selectable swatch rows; 10 px for fields, steppers and status messages; 16 px for surfaces, the image viewer and drop zones; 22 px for the sheet's corner and dialogs.
-- **Lines.** Every line is 1 px. `line` for dividers and the borders of surfaces and status messages; `line-control` for the outline of buttons, fields, selects, switches, steppers, slider tracks, tags, swatches, the selected list item, dialogs and option lists; `line-strong` only for a hovered control's outline and the dashed edge of a drop zone; `danger` for an invalid field.
+- **Radii.** Pill (fully rounded) for buttons, segmented controls, tags and option rows; 10 px for fields, steppers and status messages; 14 px for the entries of the step navigation and of the project list; 16 px for surfaces, the image viewer and drop zones; 22 px for the sheet's corner and dialogs.
+- **Lines.** Every line is 1 px; the one thicker mark is the 2 px vermilion marker under the selected tab. `line` for dividers, list rows, the edge under a row of tabs, the edges of a disclosure, and the borders of surfaces and status messages; `line-control` for the outline of buttons, fields, selects, switches, steppers, slider tracks, tags, swatches, the selected list item, dialogs and option lists; `line-strong` only for a hovered control's outline and the dashed edge of a drop zone; `danger` for an invalid field.
 - **Depth.** Three levels, shown by fill (`sunken` → `canvas` → `surface` → `raised`) and by shadow:
   - *Flat* — the sheet, wells, controls, rows and tags cast no shadow.
   - *Resting* — a section surface lies on the sheet with a 1 px `line` border and the `shadow-surface` shadow: soft, short and falling straight down, so the section's edge reads on all four sides.
@@ -120,13 +120,21 @@ The hierarchy of a screen is carried by type first. There are four heading level
 
 ## 5. Layout
 
-- The frame carries the top bar and, from 1024 px, the workflow navigation beside the sheet. Below 1024 px the navigation is a horizontal strip on the frame.
-- The sheet is the only scrolling region of the page. Its top corner next to the navigation is rounded.
-- The view opens directly on the sheet with its eyebrow, Display title, an optional lead sentence and a status message aligned with the title.
-- Each workflow section is one `surface` on the sheet, with its border and resting shadow, opened by a Title. Surfaces are separated from each other by 32 px and from the sheet's edge by at least 16 px, so every shadow has room and no two sections touch.
+- **Frame.** The frame carries the one top bar and the step navigation. The top bar holds the wordmark, the project button, the local-processing note, the language selector and the appearance control. There is no second row of page titles or project summaries.
+- **Project switcher.** The project button names the open project and opens the project switcher, a dialog with the list of projects, a form that creates a project by name, and the open project's storage with the action that connects a folder. A message about the project stands in the switcher while it is open and beside the project button otherwise.
+- **Step navigation.** The five workflow steps are listed in order. An entry shows the step's number in a small disc, its name and, beneath the name, the step's state and a one-line result; Working, Needs attention and Complete carry an icon as well. The entry of the open step has the `raised` fill with the control outline, heavier text and a vermilion number disc. From 1024 px the navigation is a rail beside the sheet. Below 1024 px it is a strip on the frame that stays at the top of the screen, scrolls sideways by itself, keeps the open step in view and leaves out the results.
+- **Sheet.** From 1024 px the sheet is the only scrolling region of the page and its top corner next to the navigation is rounded; on narrower screens the page scrolls under the strip and both top corners are rounded.
+- **One step at a time.** A step opens directly on the sheet with its eyebrow ("Step 2 of 5"), its Display title, one lead sentence and, aligned with the title, its status region — the one place for the step's status messages and save state. The other steps stay in the page, hidden, so their work is kept.
+- **Surfaces.** A step's content lies on one or more `surface`s, each with its border and resting shadow. Surfaces are separated from each other by 32 px and from the sheet's edge by at least 16 px, so every shadow has room and no two surfaces touch.
+- **Previous and next.** A step ends with a row of two links, each naming its target: a quiet one to the previous step at the start of the row, an outlined one to the next step at its end.
+- **The first screen belongs to the content.** On a 1440 × 900 screen a step with images shows its previews and its essential controls without scrolling. Previews and maps are limited by the height of the screen, not only by the width of their column.
+- **Preview first.** In a step about an image, the previews take the wide column and the controls a narrow column beside them from 1024 px; below that the controls follow the previews. Two previews that are compared have the same size and the same fit.
+- **List and detail.** A choice and its result stand side by side: a narrow list of option rows and, beside it, the one map or detail of the selected row. Below 1024 px the detail follows the list.
+- **Peer views.** Views of one step that are worked on separately are tabs inside one surface. All of them stay in the page, so values entered in one are kept while another is shown. Paint planning has three: Inventory, Mixing and Quantities.
+- **Dialogs and disclosures.** A sub-task that interrupts the step — adding or editing an item, importing, switching the project — opens in a dialog. Optional detail stays in place behind a disclosure: the fine-tuning of the composition frame, the adjustment of a tone variant, the optical data of a paint.
 - Inside a surface, groups are separated by spacing, a `line` divider and a Heading. A surface never contains another surface — no nested border, no nested shadow; the exceptions are discrete objects: a drop zone and a dialog. An image or map inside a surface sits on its `matte` mount, which is a fill, not a surface.
-- Controls that set up an operation sit in one toolbar row above its result, with the primary action at the end of the row.
-- Lists of many similar items are rows separated by `line` dividers, 46 px tall, not cards.
+- Controls that set up an operation sit in one toolbar row above its result, with the primary action at the end of the row. The toolbar of a long list stays visible while the list scrolls.
+- Lists of many similar items are rows separated by `line` dividers, at least 44 px tall, not cards.
 - No page-level horizontal scrolling from 320 px. Grids use shrinkable tracks; wide tables scroll inside their own container.
 
 ## 6. Controls
@@ -149,10 +157,11 @@ Controls are 36 px tall, and at least 44 px tall on touch devices. Every control
 | A measured number | **Number field** | unit shown inside the field's trailing edge |
 | Text | **Text field** / **Text area** | label above, hint below, error replaces the hint |
 | A colour | **Colour well** | circular swatch that opens the platform colour picker, with the HEX value beside it |
-| An image file | **Drop zone** | accepts a dropped file or opens the file chooser; shows accepted formats |
-| Peer views of one section | **Tabs** | underline style; the selected tab is heavier with a vermilion underline |
-| A focused sub-task | **Dialog** | `raised` fill, control outline, floating shadow; returns focus to the control that opened it |
-| Optional detail | **Disclosure** | a labelled row that opens in place and keeps its values when closed |
+| An image file | **Drop zone** | accepts a dropped file or opens the file chooser; shows accepted formats; once it holds a file it shrinks to one row whose action replaces the file |
+| One item of a list whose map or detail is shown beside it | **Option row** | a pill-shaped row with a swatch, a title and a one-line summary; the selected row has the `raised` fill, the control outline, heavier text and a check mark |
+| Peer views of one step | **Tabs** | text on a `line` divider; the selected tab is heavier with a 2 px vermilion marker; arrow keys move between the tabs |
+| A focused sub-task | **Dialog** | `raised` fill, control outline, floating shadow, a Title and a close button; closes on Escape, takes focus when it opens and returns it to the control that opened it |
+| Optional detail | **Disclosure** | a labelled row between two `line` dividers with a chevron and a one-line hint; opens in place, keeps its values when closed and opens by itself when a field inside it fails validation |
 
 ### States
 
@@ -176,8 +185,12 @@ One outline icon set, drawn at 16 px with a 1.9 px stroke in the current text co
 - **Success**: `raised` fill, `success` text with a check icon.
 - **Warning**: `warning-soft` fill, `ink` text, warning icon in `warning`.
 - **Failure**: `danger-soft` fill, `ink` text, error icon in `danger`, announced immediately to assistive technology.
-- A message appears next to what caused it, says what happened, and for a failure says what to do next.
-- **Empty**: one sentence saying what is missing and the action or link that resolves it. No empty tables, no disabled forms.
+- A message appears next to what caused it, says what happened, and for a failure says what to do next. It appears once: never both in a step and somewhere else on the page.
+- **Status region**: each step has one, in its header beside the title. Progress and the outcome of the step's operations are reported there.
+- **Saving**: settings are saved automatically as they change. A step that holds settings shows the save state in its status region: a quiet Meta line while saving and when saved, a warning while an invalid value prevents saving, a failure with its reason when saving did not work.
+- **Validation**: an invalid value is explained under the field or the group of fields that holds it; the step navigation marks the step as needing attention.
+- **Empty**: one sentence saying what is missing and the action or link that resolves it — for an input from an earlier step, a link to that step. No empty tables, no disabled forms, no blank previews.
+- **Caveats**: a note that a result is an estimate or a screen-based approximation stays visible beside the result and is never placed inside a disclosure.
 - **Loading**: the result area keeps its size and says what is being prepared.
 
 ## 8. Images, maps and swatches
@@ -198,14 +211,14 @@ One outline icon set, drawn at 16 px with a 1.9 px stroke in the current text co
 ## 10. Accessibility
 
 - Text meets WCAG 2.1 AA contrast in both themes, and state indicators and the focus ring reach 3:1 (§2.3). Control outlines are intentionally quieter than 3:1, so no control relies on its outline alone: each has a visible label or accessible name, a fill and a shape, and its outline strengthens on hover.
-- Everything works with the keyboard; focus is always visible and never hidden behind sticky chrome.
+- Everything works with the keyboard; focus is always visible and never hidden behind sticky chrome. Only the open step can be reached with the keyboard, and when a step opens, focus moves to its title.
 - Controls keep their native semantics: a segmented control is a radio group, a switch is a switch, tabs are tabs, a dialog is a modal dialog.
 - Field errors are tied to their field and announced; status regions announce changes without moving focus.
 - Reduced-motion settings are honoured.
 
 ## 11. Localization
 
-- The interface ships in English, Slovak, Czech and Hungarian. Text may be 40 % longer than English; labels wrap, buttons grow, segmented controls wrap to a second line, and nothing is truncated.
+- The interface ships in English, Slovak, Czech and Hungarian. Text may be 40 % longer than English; labels wrap, buttons grow, segmented controls wrap to a second line, and nothing is truncated. The one exception is the one-line summary of an option row, which may be shortened because the detail beside the list shows it in full.
 - Both typefaces include the characters of all four languages.
 - Text is never baked into an image or icon.
 
@@ -213,4 +226,4 @@ One outline icon set, drawn at 16 px with a 1.9 px stroke in the current text co
 
 - Token values live in one stylesheet; components reference tokens through utility classes named after them.
 - Shared controls live in one place and carry their own styling; feature code composes them and does not restyle them.
-- Automated checks fail the build when a token pair falls below its contrast expectation; when a component uses a raw colour utility, theme-specific styling, an ad hoc font size or a shadow other than the three elevation tokens; when the heading levels of a view are not in descending size; and when a workflow view shows more than one primary button.
+- Automated checks fail the build when a token pair falls below its contrast expectation; when a component uses a raw colour utility, theme-specific styling, an ad hoc font size or a shadow other than the three elevation tokens; when the heading levels of a view are not in descending size; when a workflow view shows more than one primary button; when a step scrolls sideways at any width from 320 px; and when a step outgrows one 1440 × 900 screen.

@@ -1,18 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download } from "lucide-react";
+import { useAppStore } from "../../app/store";
 import {
   Button,
+  EmptyState,
   Field,
-  Heading,
-  Mount,
-  SectionHeader,
   Segmented,
   Select,
   StatusMessage,
   Surface,
-  Swatch,
-  Switch,
+  TextLink,
 } from "../../ui";
 import type {
   AssetRole,
@@ -27,8 +24,12 @@ import { assetRevision } from "../../domain";
 import type { ImageProcessingClient, ProcessingProgress } from "../../image-processing/client";
 import { assetStorage, paletteRepository } from "../../storage";
 import { getActiveFrameBounds, getCompositionCropKey } from "../composition/geometry";
-import { PaintPlanningWorkspace } from "../paint-planning/PaintPlanningWorkspace";
-import { drawPaletteMap, renderPaletteMapBlob } from "./palette-map";
+import { SaveState, type SettingsSaveState } from "../workspace/SaveState";
+import { StepPanel } from "../workspace/StepPanel";
+import { stepHash } from "../workspace/steps";
+import { MapViewer } from "./MapViewer";
+import { renderPaletteMapBlob } from "./palette-map";
+import { SwatchList } from "./SwatchList";
 
 const paletteSizes: PaletteSize[] = [4, 5, 6, 8, 10];
 const progressKeys = {
@@ -40,122 +41,29 @@ const progressKeys = {
   transform: "progress.transform",
 } as const satisfies Record<ProcessingProgress["stage"], string>;
 
-function percentage(part: number, total: number, locale: string) {
-  return `${((part / total) * 100).toLocaleString(locale, {
-    maximumFractionDigits: 1,
-  })}%`;
-}
-
-function PaletteCanvas({
-  palette,
-  composition,
-  label,
-  colorNumber,
-  showContours,
-  downloadFilename,
-  downloadLabel,
-  onDownloadError,
-}: {
-  palette: PaletteExtraction;
-  composition: CompositionPlan;
-  label: string;
-  colorNumber?: number;
-  showContours: boolean;
-  downloadFilename: string;
-  downloadLabel: string;
-  onDownloadError: (message: string) => void;
-}) {
-  const { t } = useTranslation();
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (canvas) {
-      drawPaletteMap(canvas, palette, composition, colorNumber, showContours);
-    }
-  }, [colorNumber, composition, palette, showContours]);
-
-  function handleDownload() {
-    const canvas = canvasRef.current;
-    if (!canvas) {
-      onDownloadError(t("palette.canvasUnavailable"));
-      return;
-    }
-
-    try {
-      canvas.toBlob((blob) => {
-        if (!blob) {
-          onDownloadError(t("palette.pngUnsupported"));
-          return;
-        }
-
-        let url: string | null = null;
-        try {
-          url = URL.createObjectURL(blob);
-          const link = document.createElement("a");
-          link.href = url;
-          link.download = downloadFilename;
-          document.body.append(link);
-          link.click();
-          link.remove();
-          window.setTimeout(() => {
-            if (url) URL.revokeObjectURL(url);
-          }, 1000);
-        } catch (downloadError: unknown) {
-          if (url) URL.revokeObjectURL(url);
-          onDownloadError(downloadError instanceof Error
-            ? t("palette.pngDownloadError", { details: downloadError.message })
-            : t("palette.pngDownloadFailed"));
-        }
-      }, "image/png");
-    } catch (downloadError: unknown) {
-      onDownloadError(downloadError instanceof Error
-        ? t("palette.pngExportError", { details: downloadError.message })
-        : t("palette.pngExportFailed"));
-    }
-  }
-
-  return (
-    <>
-      <Mount className="grid place-items-center p-3">
-        <canvas
-          ref={canvasRef}
-          role="img"
-          aria-label={label}
-          className="block h-auto max-h-80 w-full object-contain"
-        />
-      </Mount>
-      <div className="flex justify-end">
-        <Button icon={Download} onClick={handleDownload} aria-label={downloadLabel}>
-          {t("palette.download")}
-        </Button>
-      </div>
-    </>
-  );
-}
-
 export function PaletteWorkspace({
   project,
   assets,
   composition,
   client,
   preferences,
+  saveState,
   onPreferencesChange,
-  paintPreferences,
-  onPaintPreferencesChange,
 }: {
   project: Project;
   assets: ProjectAsset[];
   composition: CompositionPlan;
   client: ImageProcessingClient | null;
   preferences: ProjectWorkspace["palette"];
+  saveState: SettingsSaveState;
   onPreferencesChange: (update: Partial<ProjectWorkspace["palette"]>) => void;
-  paintPreferences: ProjectWorkspace["paint"];
-  onPaintPreferencesChange: (update: Partial<ProjectWorkspace["paint"]>) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { sourceRole, requestedColors, showContours } = preferences;
-  const [palette, setPalette] = useState<PaletteExtraction | null>(null);
+  const palette = useAppStore((state) => state.palette);
+  const setPalette = useAppStore((state) => state.setPalette);
+  const setPaletteStatus = useAppStore((state) => state.setPaletteStatus);
+  const [selectedColor, setSelectedColor] = useState<number | null>(null);
   const [status, setStatus] = useState("");
   const [persistenceStatus, setPersistenceStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -178,7 +86,10 @@ export function PaletteWorkspace({
   useEffect(() => {
     let active = true;
     const generation = generationRef.current;
+    // The store may still hold the palette of the project or images shown before.
     setPalette(null);
+    setPaletteStatus("idle");
+    setSelectedColor(null);
     setStatus("");
     paletteRepository.listForProject(storageProject.id)
       .then((records) => {
@@ -213,7 +124,7 @@ export function PaletteWorkspace({
     return () => {
       active = false;
     };
-  }, [activeAreaKey, assets, onPreferencesChange, storageProject.id, t]);
+  }, [activeAreaKey, assets, onPreferencesChange, setPalette, setPaletteStatus, storageProject.id, t]);
 
   useEffect(() => {
     const currentPalette = palette;
@@ -270,6 +181,8 @@ export function PaletteWorkspace({
 
   function clearPalette() {
     setPalette(null);
+    setPaletteStatus("idle");
+    setSelectedColor(null);
     setStatus("");
     setPersistenceStatus("");
     setError(null);
@@ -288,8 +201,10 @@ export function PaletteWorkspace({
     const generation = generationRef.current + 1;
     generationRef.current = generation;
     setPalette(null);
+    setSelectedColor(null);
     setError(null);
     setBusy(true);
+    setPaletteStatus("working");
     setStatus(t("palette.starting"));
 
     try {
@@ -323,6 +238,7 @@ export function PaletteWorkspace({
       const result = await task.result;
       if (generationRef.current !== generation) return;
       setPalette(result);
+      setPaletteStatus("idle");
       setStatus(t("palette.created", { count: result.colors.length }));
       setPersistenceStatus(t("palette.saving"));
       await paletteRepository.save(storageProject.id, sourceRole, result);
@@ -333,6 +249,7 @@ export function PaletteWorkspace({
         setError(paletteError instanceof Error
           ? paletteError.message
           : t("palette.createError"));
+        setPaletteStatus("error");
         setStatus("");
       }
     } finally {
@@ -355,23 +272,41 @@ export function PaletteWorkspace({
   }
 
   const hasAsset = (role: AssetRole) => assets.some((asset) => asset.role === role);
-  const colorShare = (pixelCount: number) => (
-    <>
-      {percentage(pixelCount, (palette?.width ?? 1) * (palette?.height ?? 1), i18n.language)}
-      {" · "}{pixelCount.toLocaleString(i18n.language)} {t("palette.pixels")}
-    </>
-  );
+  const lead = t("palette.description");
+
+  if (assets.length === 0) {
+    return (
+      <StepPanel step="palette" lead={lead}>
+        <Surface>
+          <EmptyState
+            actions={(
+              <TextLink href={stepHash("images")}>
+                {t("workspace.openStep", { step: t("workspace.steps.images") })}
+              </TextLink>
+            )}
+          >
+            {t("palette.uploadRequired")}
+          </EmptyState>
+        </Surface>
+      </StepPanel>
+    );
+  }
 
   return (
-    <>
-      <Surface id="step-palette" aria-labelledby="palette-heading">
-        <SectionHeader
-          id="palette-heading"
-          title={t("palette.heading")}
-          description={t("palette.description")}
-        />
-
-        <div className="mt-6 flex flex-wrap items-end gap-x-6 gap-y-4">
+    <StepPanel
+      step="palette"
+      lead={lead}
+      status={(
+        <>
+          {error && <StatusMessage kind="failure">{error}</StatusMessage>}
+          {!selectedAsset && <StatusMessage kind="warning">{t("palette.sourceMissing")}</StatusMessage>}
+          <StatusMessage>{[status, persistenceStatus].filter(Boolean).join(" ")}</StatusMessage>
+          <SaveState state={saveState} linkToComposition />
+        </>
+      )}
+    >
+      <Surface>
+        <div className="flex min-w-0 flex-wrap items-end gap-x-6 gap-y-4">
           <Segmented
             label={t("palette.source")}
             value={sourceRole}
@@ -403,87 +338,25 @@ export function PaletteWorkspace({
           </Button>
         </div>
 
-        <div className="mt-4 grid gap-2">
-          {!selectedAsset && <StatusMessage kind="warning">{t("palette.uploadRequired")}</StatusMessage>}
-          {error && <StatusMessage kind="failure">{error}</StatusMessage>}
-          <StatusMessage>{status}</StatusMessage>
-          {persistenceStatus && <StatusMessage>{persistenceStatus}</StatusMessage>}
-        </div>
-
-        {palette && (
-          <div className="mt-6 grid gap-6 border-t border-line pt-5">
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-              <p className="type-meta max-w-[64ch] text-muted">{t("palette.sizeHelp")}</p>
-              <Switch
-                label={t("palette.showContours")}
-                checked={showContours}
-                onChange={(checked) => onPreferencesChange({ showContours: checked })}
-              />
+        {palette ? (
+          <div className="mt-6 grid min-w-0 gap-x-8 gap-y-6 border-t border-line pt-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+            <div className="grid min-w-0 content-start gap-3">
+              <SwatchList palette={palette} selected={selectedColor} onSelect={setSelectedColor} />
+              <p className="type-meta text-muted">{t("palette.sizeHelp")}</p>
             </div>
-
-            <ol className="grid gap-x-6 border-t border-line sm:grid-cols-2 lg:grid-cols-3">
-              {palette.colors.map((color) => (
-                <li key={color.number} className="flex min-w-0 items-center gap-3 border-b border-line py-2">
-                  <Swatch size="lg" color={color.hex} />
-                  <span className="min-w-0 tabular-nums">
-                    <strong className="block font-semibold">{color.number} · {color.hex}</strong>
-                    <span className="type-meta text-muted">{colorShare(color.pixelCount)}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-
-            <figure className="grid min-w-0 gap-3">
-              <figcaption>
-                <Heading level={3}>{t("palette.numberedMap")}</Heading>
-              </figcaption>
-              <PaletteCanvas
-                palette={palette}
-                composition={composition}
-                label={t("palette.numberedMapAlt", { count: palette.colors.length })}
-                showContours={showContours}
-                downloadFilename="szamozott-szinpaletta.png"
-                downloadLabel={t("palette.downloadNumbered")}
-                onDownloadError={setError}
-              />
-            </figure>
-
-            <div className="border-t border-line pt-5">
-              <Heading level={3}>{t("palette.perColorMaps")}</Heading>
-              <p className="mt-1 text-muted">{t("palette.perColorDescription")}</p>
-              <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {palette.colors.map((color) => (
-                  <figure key={color.number} className="grid min-w-0 content-start gap-2">
-                    <figcaption className="flex min-w-0 items-center gap-3">
-                      <Swatch color={color.hex} />
-                      <span className="min-w-0 tabular-nums">
-                        <strong className="block font-semibold">{color.number} · {color.hex}</strong>
-                        <span className="type-meta text-muted">{colorShare(color.pixelCount)}</span>
-                      </span>
-                    </figcaption>
-                    <PaletteCanvas
-                      palette={palette}
-                      composition={composition}
-                      colorNumber={color.number}
-                      label={t("palette.perColorMapAlt", { number: color.number })}
-                      showContours={showContours}
-                      downloadFilename={`palettaszin-${String(color.number).padStart(2, "0")}-${color.hex.slice(1).toUpperCase()}.png`}
-                      downloadLabel={t("palette.downloadColor", { number: color.number })}
-                      onDownloadError={setError}
-                    />
-                  </figure>
-                ))}
-              </div>
-            </div>
+            <MapViewer
+              palette={palette}
+              composition={composition}
+              colorNumber={selectedColor}
+              showContours={showContours}
+              onShowContoursChange={(checked) => onPreferencesChange({ showContours: checked })}
+              onExportError={setError}
+            />
           </div>
+        ) : !busy && (
+          <p className="type-meta mt-4 max-w-[72ch] text-muted">{t("palette.sizeHelp")}</p>
         )}
       </Surface>
-      <PaintPlanningWorkspace
-        project={project}
-        palette={palette}
-        preferences={paintPreferences}
-        onPreferencesChange={onPaintPreferencesChange}
-      />
-    </>
+    </StepPanel>
   );
 }

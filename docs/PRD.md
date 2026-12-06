@@ -116,9 +116,13 @@ The application is a decision-support tool. The artist makes the final compositi
 
 ### FR-10 — Workflow and navigation
 
-- Arrange the interface in painting workflow order: image upload, composition and tone review, palette and maps, then paint planning.
-- Provide visible, keyboard-accessible navigation between sections.
-- Keep the application chrome (name, projects, language, appearance, and section navigation) visually apart from the working content, and present each workflow section as one clearly bounded area with a single title and at most one primary action.
+- Arrange the work as five steps in painting-workflow order — Images, Composition, Tone, Palette and maps, Paint planning — and show one step at a time. Opening another step keeps the work of the others: a generated palette and the selected map, a tone variant and its adjustments, an unfinished paint form, unsaved notes, and background processing.
+- Provide one top bar with the product name, the open project, the language, and the appearance. List, open, and create projects, and connect a project folder, in a project switcher opened from the top bar. Without a project, show a start view whose only action is creating one.
+- List the steps in a visible, keyboard-accessible navigation that shows each step's number, name, state (Not started, Ready, Working, Needs attention, or Complete), and a one-line result. Any step can be opened at any time; a step whose input is missing names it and links to the step that provides it.
+- Give every step its own address, so that it survives a reload, can be bookmarked, and follows the browser's back and forward actions. End every step with actions to the previous and the next step.
+- Keep the application chrome (top bar and step navigation) visually apart from the working content. A step has one title, one status region, and at most one primary action per view.
+- Report progress, results, save state, and failures once, in the step they concern. Settings are saved automatically as they change. Explain an invalid value beside its field.
+- With two images and a six-color palette on a 1440 × 900 screen, the Images, Composition, Tone, and Palette and maps steps each fit on one screen. The page never scrolls sideways from 320 px width up.
 - Offer a light and a dark appearance. The user chooses Light, Dark, or System; System follows the device and is the default. Remember the choice on the device, independently of projects, and apply it without a reload.
 - The appearance affects only the interface. Uploaded images, tone previews, palette colors, maps, and exported files are identical in both appearances.
 

@@ -13,6 +13,9 @@ export function Stepper({
   max,
   onChange,
   disabled = false,
+  allowOutOfRange = false,
+  invalid = false,
+  describedBy,
 }: {
   label: string;
   value: number;
@@ -20,21 +23,27 @@ export function Stepper({
   max: number;
   onChange: (value: number) => void;
   disabled?: boolean;
+  /** Passes a typed value on as it is, so the form can explain why it is not accepted. */
+  allowOutOfRange?: boolean;
+  invalid?: boolean;
+  /** The id of the message that explains an invalid value. */
+  describedBy?: string;
 }) {
   const { t } = useTranslation();
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
-  const committed = clampToRange(Math.round(value), min, max);
+  const committed = allowOutOfRange ? value : clampToRange(Math.round(value), min, max);
 
   function handleTyped(text: string) {
     setDraft(text);
     const typed = parseNumericInput(text);
-    if (typed !== null) onChange(clampToRange(Math.round(typed), min, max));
+    if (typed === null) return;
+    onChange(allowOutOfRange ? typed : clampToRange(Math.round(typed), min, max));
   }
 
   function handleStep(direction: -1 | 1) {
     setDraft(null);
-    onChange(stepValue(committed, direction, { min, max }));
+    onChange(stepValue(Math.round(committed), direction, { min, max }));
   }
 
   return (
@@ -43,7 +52,10 @@ export function Stepper({
       <div
         data-ui="stepper"
         data-focus-ring=""
-        className="inline-flex h-control items-stretch rounded-field border border-line-control bg-control p-px"
+        className={
+          "inline-flex h-control items-stretch rounded-field border bg-control p-px "
+          + (invalid ? "border-danger" : "border-line-control")
+        }
       >
         <IconButton
           icon={Minus}
@@ -62,6 +74,8 @@ export function Stepper({
           step={1}
           value={draft ?? String(committed)}
           disabled={disabled}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
           onChange={(event) => handleTyped(event.target.value)}
           onBlur={() => setDraft(null)}
           className={

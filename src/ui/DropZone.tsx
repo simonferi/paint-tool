@@ -13,6 +13,8 @@ export function DropZone({
   rejectedMessage,
   accept,
   disabled = false,
+  compact = false,
+  primary = false,
   inputRef,
   onFile,
 }: {
@@ -24,6 +26,10 @@ export function DropZone({
   rejectedMessage: string;
   accept: string;
   disabled?: boolean;
+  /** A single row, for a slot that already holds a file. */
+  compact?: boolean;
+  /** Draws the action as the main action of the view. */
+  primary?: boolean;
   inputRef?: Ref<HTMLInputElement>;
   onFile: (file: File) => void;
 }) {
@@ -58,14 +64,22 @@ export function DropZone({
           take(event.dataTransfer.files[0]);
         }}
         className={cx(
-          "rounded-surface border border-line-strong bg-sunken px-4 py-6 text-center text-muted transition-colors duration-150",
+          "rounded-surface border border-line-strong bg-sunken px-4 text-muted transition-colors duration-150",
+          compact ? "py-3" : "py-6 text-center",
           dragging ? "border-solid bg-raised" : "border-dashed",
         )}
       >
-        <label className={cx("grid justify-items-center gap-2", disabled ? "cursor-not-allowed" : "cursor-pointer")}>
-          <Icon icon={ImageUp} size={24} className="text-ink" />
-          <span className="type-subheading text-ink">{title}</span>
-          <span className="type-meta max-w-[42ch]">{formats}</span>
+        <label
+          className={cx(
+            compact ? "flex flex-wrap items-center gap-x-4 gap-y-2" : "grid justify-items-center gap-2",
+            disabled ? "cursor-not-allowed" : "cursor-pointer",
+          )}
+        >
+          {!compact && <Icon icon={ImageUp} size={24} className="text-ink" />}
+          <span className={cx("grid min-w-0 gap-px", compact ? "flex-1" : "justify-items-center")}>
+            <span className="type-subheading text-ink">{title}</span>
+            <span className="type-meta max-w-[42ch]">{formats}</span>
+          </span>
           <input
             ref={inputRef}
             type="file"
@@ -79,11 +93,17 @@ export function DropZone({
           />
           <span
             className={cx(
-              "mt-1 inline-flex min-h-control items-center justify-center rounded-full border border-line-control bg-raised px-4 py-1",
+              "inline-flex min-h-control items-center justify-center rounded-full border px-4 py-1",
               "font-semibold transition-colors duration-150",
               "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus",
-              disabled ? "text-subtle" : "text-ink hover:border-line-strong",
+              !compact && "mt-1",
+              disabled
+                ? "border-line-control bg-raised text-subtle"
+                : primary
+                  ? "border-accent bg-accent text-on-accent hover:border-accent-hover hover:bg-accent-hover"
+                  : "border-line-control bg-raised text-ink hover:border-line-strong",
             )}
+            data-variant={primary ? "primary" : "secondary"}
           >
             {actionLabel}
           </span>

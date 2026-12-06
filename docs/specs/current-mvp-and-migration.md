@@ -58,4 +58,4 @@ The framing requirements are specified in [images, composition, and grids](image
 - Palette and paint-planning settings are saved automatically. Paint inventory and mixing notes are stored in separate local tables.
 - The interface uses `i18next` and `react-i18next` resources. Supported languages are `en`, `sk`, `cs`, and `hu`; English is the default when no explicit selection exists.
 - The selected language is stored in browser local storage and does not depend on the browser-reported language.
-- Workspace and primary navigation order: images, composition/tone, palette/maps, then paint planning.
+- The workspace is divided into five steps shown one at a time, in this order: images, composition, tone, palette and maps, then paint planning.

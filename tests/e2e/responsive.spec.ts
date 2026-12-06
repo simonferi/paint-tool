@@ -1,4 +1,4 @@
-import { expect, fillWorkspace, openWithAppearance, test, themes } from "./fixtures";
+import { expect, fillWorkspace, forEachView, openStep, openWithAppearance, test, themes } from "./fixtures";
 
 const widths = [320, 390, 768, 1280];
 
@@ -10,6 +10,8 @@ for (const theme of themes) {
 
     for (const width of widths) {
       await page.setViewportSize({ width, height: 800 });
+      let controls = 0;
+      await forEachView(page, async (view) => {
       const layout = await page.evaluate(() => {
         const viewport = document.documentElement.clientWidth;
         const main = document.querySelector("main");
@@ -26,7 +28,7 @@ for (const theme of themes) {
         const label = (element: Element) => (element.getAttribute("aria-label") ?? element.textContent ?? "")
           .trim().slice(0, 50);
         const texts = [...document.querySelectorAll(
-          "button, a, .ui-segmented span, [data-ui=tag], [data-ui=status], label, h1, h2, h3, h4, th, legend",
+          "button, a, .ui-segmented span, [data-ui=tag], [data-ui=status], label, h1, h2, h3, h4, th, legend, summary",
         )].filter((element) => element.getClientRects().length > 0);
         return {
           pageOverflow: document.documentElement.scrollWidth - viewport,
@@ -44,11 +46,13 @@ for (const theme of themes) {
           controls: texts.length,
         };
       });
-      expect(layout.controls, `${width} px`).toBeGreaterThan(60);
-      expect(layout.pageOverflow, `${width} px: the page scrolls sideways`).toBeLessThanOrEqual(0);
-      expect(layout.sheetOverflow, `${width} px: the sheet scrolls sideways`).toBeLessThanOrEqual(0);
-      expect(layout.clipped, `${width} px: text is cut off`).toEqual([]);
-      expect(layout.outside, `${width} px: text leaves the viewport`).toEqual([]);
+      controls += layout.controls;
+      expect(layout.pageOverflow, `${view} at ${width} px: the page scrolls sideways`).toBeLessThanOrEqual(0);
+      expect(layout.sheetOverflow, `${view} at ${width} px: the sheet scrolls sideways`).toBeLessThanOrEqual(0);
+      expect(layout.clipped, `${view} at ${width} px: text is cut off`).toEqual([]);
+      expect(layout.outside, `${view} at ${width} px: text leaves the viewport`).toEqual([]);
+      });
+      expect(controls, `${width} px`).toBeGreaterThan(120);
     }
   });
 }
@@ -61,12 +65,20 @@ test("state changes are instant when the system asks for reduced motion", async 
     const toggle = document.querySelector(".ui-switch");
     const segment = document.querySelector(".ui-segmented input:not(:checked) + span");
     const button = document.querySelector("[data-ui=button]");
-    if (!toggle || !segment || !button) throw new Error("The controls under test are not on the page.");
+    const tab = document.querySelector("[role=tab]");
+    const disclosure = document.querySelector("[data-ui=disclosure] summary svg");
+    const stepLink = document.querySelector("[data-ui=step-navigation] a");
+    if (!toggle || !segment || !button || !tab || !disclosure || !stepLink) {
+      throw new Error("The controls under test are not on the page.");
+    }
     return {
       switchTrack: seconds(getComputedStyle(toggle).transitionDuration),
       switchKnob: seconds(getComputedStyle(toggle, "::after").transitionDuration),
       segment: seconds(getComputedStyle(segment).transitionDuration),
       button: seconds(getComputedStyle(button).transitionDuration),
+      tab: seconds(getComputedStyle(tab).transitionDuration),
+      disclosure: seconds(getComputedStyle(disclosure).transitionDuration),
+      stepLink: seconds(getComputedStyle(stepLink).transitionDuration),
     };
   });
 
@@ -77,7 +89,11 @@ test("state changes are instant when the system asks for reduced motion", async 
   }
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  expect(await durations()).toEqual({ switchTrack: 0, switchKnob: 0, segment: 0, button: 0 });
+  expect(await durations()).toEqual({
+    switchTrack: 0, switchKnob: 0, segment: 0, button: 0, tab: 0, disclosure: 0, stepLink: 0,
+  });
+
+  await openStep(page, "palette");
 
   const contours = page.getByRole("switch", { name: "Kontúrok megjelenítése" });
   const before = await contours.isChecked();

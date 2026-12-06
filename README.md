@@ -33,7 +33,7 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. Create a project, add an image, and follow the workspace steps from composition planning through palette and paint planning.
+Open the local URL printed by Vite. Create a project, add an image, and follow the five steps — Images, Composition, Tone, Palette and maps, Paint planning — one at a time.
 
 ## Development commands
 
@@ -52,7 +52,8 @@ Open the local URL printed by Vite. Create a project, add an image, and follow t
 - `src/domain/` — versioned domain contracts, schemas, identifiers, and pure calculations.
 - `src/application/` — use-case orchestration for projects, assets, analysis, and persistence.
 - `src/image-processing/` — pure image analysis, a typed Worker protocol, and the Web Worker client.
-- `src/features/` — composition, palette, and paint-planning workflows.
+- `src/features/` — the workflow steps (images, composition, tone, palette and maps, paint planning) and the step navigation.
+- `src/ui/` — the shared controls of the design system.
 - `src/storage/` — Dexie repositories, IndexedDB fallback storage, and optional project-folder access.
 - `src/app/` — React application shell and UI state.
 - `src/i18n/` — English, Slovak, Czech, and Hungarian translation resources.
