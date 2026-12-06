@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
 import { cx } from "./cx";
 import { Icon, type IconGlyph } from "./Icon";
@@ -59,5 +59,41 @@ export function Button({
       {busy ? <Icon icon={LoaderCircle} className="animate-spin" /> : icon && <Icon icon={icon} />}
       <span className="min-w-0">{children}</span>
     </button>
+  );
+}
+
+const linkVariants: Record<"secondary" | "quiet", string> = {
+  secondary: "border-line-control bg-control font-semibold text-ink hover:border-line-strong hover:bg-sunken",
+  quiet: "border-transparent bg-transparent font-medium text-ink hover:bg-sunken",
+};
+
+/** A link that reads as a button: it leads somewhere instead of doing something. */
+export function LinkButton({
+  variant = "secondary",
+  icon,
+  trailingIcon,
+  children,
+  ...rest
+}: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "className"> & {
+  variant?: "secondary" | "quiet";
+  icon?: IconGlyph;
+  trailingIcon?: IconGlyph;
+  children: ReactNode;
+}) {
+  return (
+    <a
+      {...rest}
+      data-ui="link-button"
+      data-variant={variant}
+      className={cx(
+        "inline-flex min-h-control max-w-full cursor-pointer items-center justify-center gap-[7px]",
+        "rounded-full border px-4 py-1 text-center transition-colors duration-150",
+        linkVariants[variant],
+      )}
+    >
+      {icon && <Icon icon={icon} />}
+      <span className="min-w-0">{children}</span>
+      {trailingIcon && <Icon icon={trailingIcon} />}
+    </a>
   );
 }

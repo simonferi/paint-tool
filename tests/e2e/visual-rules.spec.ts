@@ -1,66 +1,8 @@
-import type { Page } from "@playwright/test";
-import { expect, fillWorkspace, openWithAppearance, test, themes } from "./fixtures";
-
-/** Helpers that run inside the page; installed once per test. */
-async function installProbes(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const probes = {
-      /** A colour token as it resolves where the element stands (the frame and the sheet differ). */
-      token(element: Element, name: string): string {
-        const probe = document.createElement("span");
-        probe.style.color = `var(--${name})`;
-        (element.parentElement ?? document.body).append(probe);
-        const colour = getComputedStyle(probe).color;
-        probe.remove();
-        return colour;
-      },
-      isTransparent(colour: string): boolean {
-        return colour === "transparent" || /rgba\([^)]*,\s*0\)$/.test(colour);
-      },
-      backgroundBehind(element: Element): string {
-        for (let current = element.parentElement; current; current = current.parentElement) {
-          const colour = getComputedStyle(current).backgroundColor;
-          if (!probes.isTransparent(colour)) return colour;
-        }
-        return getComputedStyle(document.documentElement).backgroundColor;
-      },
-      luminance(colour: string): number {
-        const [red = 0, green = 0, blue = 0] = (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map((part) => {
-          const value = Number(part) / 255;
-          return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-        });
-        return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-      },
-      contrast(first: string, second: string): number {
-        const [lighter = 0, darker = 0] = [probes.luminance(first), probes.luminance(second)].sort((a, b) => b - a);
-        return (lighter + 0.05) / (darker + 0.05);
-      },
-      describe(element: Element): string {
-        const text = (element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 40);
-        return `<${element.tagName.toLowerCase()} ${element.getAttribute("data-ui") ?? ""}> ${text}`;
-      },
-    };
-    Object.assign(window, { probes });
-  });
-}
-
-type Probes = {
-  token(element: Element, name: string): string;
-  isTransparent(colour: string): boolean;
-  backgroundBehind(element: Element): string;
-  luminance(colour: string): number;
-  contrast(first: string, second: string): number;
-  describe(element: Element): string;
-};
-
-declare global {
-  interface Window {
-    probes: Probes;
-  }
-}
+import { expect, fillWorkspace, forEachView, openStep, openWithAppearance, test, themes } from "./fixtures";
+import { installProbes } from "./probes";
 
 for (const theme of themes) {
-  test(`the ${theme} theme keeps the visual rules in a filled workspace`, async ({ page }) => {
+  test(`the ${theme} theme keeps the visual rules in every step and view`, async ({ page }) => {
     test.slow();
     // Colours are read as they settle, without waiting out hover and state transitions.
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -68,16 +10,136 @@ for (const theme of themes) {
     await fillWorkspace(page, "Vizuális szabályok");
     await installProbes(page);
 
-    await test.step("one accent-filled action per section at most", async () => {
-      const perSection = await page.locator("[data-ui=surface]").evaluateAll((surfaces) => surfaces.map((surface) => {
-        const accent = window.probes.token(surface, "accent");
-        return [...surface.querySelectorAll("button")]
-          .filter((button) => getComputedStyle(button).backgroundColor === accent)
-          .map((button) => window.probes.describe(button));
+    const primaryActions: string[] = [];
+    const surfaceCounts: number[] = [];
+    const headings = { heading: 0, subheading: 0 };
+
+    await forEachView(page, async (view) => {
+      await page.mouse.move(0, 0);
+
+      await test.step(`${view}: one accent-filled action at most`, async () => {
+        const filled = await page.locator("main").evaluate((main) => {
+          const accent = window.probes.token(main, "accent");
+          return [...main.querySelectorAll("button, a")]
+            .filter((control) => window.probes.shown(control))
+            .filter((control) => getComputedStyle(control).backgroundColor === accent)
+            .map((control) => window.probes.describe(control));
+        });
+        expect(filled.length, `${view}: ${filled.join(" | ")}`).toBeLessThanOrEqual(1);
+        primaryActions.push(...filled);
+      });
+
+      await test.step(`${view}: sections are separate surfaces with an edge and a shadow`, async () => {
+        const surfaces = await page.locator("[data-ui=surface]").evaluateAll((elements) => elements
+          .filter((element) => window.probes.shown(element))
+          .map((element) => {
+            const style = getComputedStyle(element);
+            const box = element.getBoundingClientRect();
+            return {
+              borderWidth: style.borderTopWidth,
+              borderColour: style.borderTopColor,
+              line: window.probes.token(element, "line"),
+              shadow: style.boxShadow,
+              fill: style.backgroundColor,
+              sheet: window.probes.backgroundBehind(element),
+              nested: element.parentElement?.closest("[data-ui=surface]") !== null,
+              titles: element.querySelectorAll("[data-type-role=title]").length,
+              top: box.top,
+              bottom: box.bottom,
+            };
+          }));
+        expect(surfaces.length, view).toBeGreaterThanOrEqual(1);
+        surfaceCounts.push(surfaces.length);
+        for (const surface of surfaces) {
+          expect(surface.borderWidth, view).toBe("1px");
+          expect(surface.borderColour, view).toBe(surface.line);
+          expect(surface.shadow, view).not.toBe("none");
+          expect(surface.fill, view).not.toBe(surface.sheet);
+          expect(surface.nested, view).toBe(false);
+          expect(surface.titles, view).toBeLessThanOrEqual(1);
+        }
+        const gaps = surfaces.slice(1).map((surface, index) => Math.round(surface.top - (surfaces[index]?.bottom ?? 0)));
+        expect(gaps, view).toEqual(gaps.map(() => 32));
+      });
+
+      await test.step(`${view}: one view title above headings that descend to body text`, async () => {
+        const type = await page.evaluate(() => {
+          const shown = (selector: string) => [...document.querySelectorAll(selector)]
+            .filter((element) => window.probes.shown(element));
+          const sizes = (role: string) => shown(`main [data-type-role=${role}]`)
+            .map((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+          const families = (role: string) => [...new Set(shown(`main [data-type-role=${role}]`)
+            .map((element) => getComputedStyle(element).fontFamily.split(",")[0]?.replaceAll('"', "").trim()))];
+          const subheading = shown("main [data-type-role=subheading]")[0];
+          return {
+            display: sizes("display"),
+            heading: sizes("heading"),
+            subheading: sizes("subheading"),
+            body: Number.parseFloat(getComputedStyle(document.body).fontSize),
+            bodyWeight: Number(getComputedStyle(document.body).fontWeight),
+            subheadingWeight: subheading ? Number(getComputedStyle(subheading).fontWeight) : null,
+            families: {
+              display: families("display"),
+              heading: families("heading"),
+              subheading: families("subheading"),
+            },
+            eyebrows: shown("[data-type-role=eyebrow]").length,
+            uppercase: shown("body *")
+              .filter((element) => getComputedStyle(element).textTransform === "uppercase"
+                && element.parentElement !== null
+                && getComputedStyle(element.parentElement).textTransform !== "uppercase").length,
+            smallest: Math.min(...shown("body *")
+              .filter((element) => [...element.childNodes]
+                .some((node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== ""))
+              .map((element) => Number.parseFloat(getComputedStyle(element).fontSize))),
+          };
+        });
+        expect(type.display, view).toHaveLength(1);
+        expect(type.families.display, view).toEqual(["Fraunces Variable"]);
+        expect(type.eyebrows, view).toBe(1);
+        expect(type.uppercase, view).toBe(1);
+        expect(type.smallest, view).toBeGreaterThanOrEqual(12);
+        const levels = [type.display, type.heading, type.subheading].filter((sizes) => sizes.length > 0);
+        levels.slice(1).forEach((sizes, index) => {
+          expect(Math.max(...sizes), view).toBeLessThan(Math.min(...(levels[index] ?? [])));
+        });
+        if (type.heading.length > 0) expect(type.families.heading, view).toEqual(["DM Sans Variable"]);
+        if (type.subheading.length > 0) {
+          expect(type.families.subheading, view).toEqual(["DM Sans Variable"]);
+          // A subheading is as large as body text and is told apart by its weight.
+          expect(Math.min(...type.subheading), view).toBeGreaterThanOrEqual(type.body);
+          expect(type.subheadingWeight, view).toBeGreaterThan(type.bodyWeight);
+        }
+        headings.heading += type.heading.length;
+        headings.subheading += type.subheading.length;
+      });
+    });
+
+    await test.step("the views have their primary actions and their headings", async () => {
+      expect(primaryActions.join(" | ")).toContain("Paletta készítése");
+      expect(primaryActions.join(" | ")).toContain("Festék hozzáadása");
+      expect(surfaceCounts).toHaveLength(7);
+      expect(headings.heading).toBeGreaterThanOrEqual(2);
+      expect(headings.subheading).toBeGreaterThanOrEqual(3);
+    });
+
+    await test.step("a dialog is titled in the display serif, below the view title", async () => {
+      const titles = await page.evaluate(() => ({
+        display: Math.min(...[...document.querySelectorAll("[data-type-role=display]")]
+          .map((element) => Number.parseFloat(getComputedStyle(element).fontSize))),
+        heading: Math.max(...[...document.querySelectorAll("[data-type-role=heading]")]
+          .map((element) => Number.parseFloat(getComputedStyle(element).fontSize))),
+        dialogs: [...document.querySelectorAll("dialog [data-type-role=title]")].map((element) => ({
+          size: Number.parseFloat(getComputedStyle(element).fontSize),
+          family: getComputedStyle(element).fontFamily.split(",")[0]?.replaceAll('"', "").trim(),
+        })),
       }));
-      expect(perSection.length).toBeGreaterThanOrEqual(6);
-      expect(perSection.filter((buttons) => buttons.length > 1)).toEqual([]);
-      expect(perSection.flat().length).toBeGreaterThanOrEqual(3);
+      expect(titles.dialogs.length).toBeGreaterThanOrEqual(3);
+      for (const title of titles.dialogs) {
+        expect(title.family).toBe("Fraunces Variable");
+        expect(title.size).toBeLessThan(titles.display);
+        expect(title.size).toBeGreaterThan(titles.heading);
+      }
     });
 
     await test.step("flat fills: no gradient anywhere", async () => {
@@ -86,34 +148,6 @@ for (const theme of themes) {
           .some((pseudo) => getComputedStyle(element, pseudo || null).backgroundImage.includes("gradient")))
         .map((element) => window.probes.describe(element)));
       expect(gradients).toEqual([]);
-    });
-
-    await test.step("sections are separate surfaces with an edge and a shadow", async () => {
-      const surfaces = await page.locator("[data-ui=surface]").evaluateAll((elements) => elements.map((element) => {
-        const style = getComputedStyle(element);
-        const box = element.getBoundingClientRect();
-        return {
-          name: window.probes.describe(element.querySelector("[data-type-role=title]") ?? element),
-          borderWidth: style.borderTopWidth,
-          borderColour: style.borderTopColor,
-          line: window.probes.token(element, "line"),
-          shadow: style.boxShadow,
-          fill: style.backgroundColor,
-          sheet: window.probes.backgroundBehind(element),
-          nested: element.parentElement?.closest("[data-ui=surface]") !== null,
-          top: box.top,
-          bottom: box.bottom,
-        };
-      }));
-      for (const surface of surfaces) {
-        expect(surface.borderWidth, surface.name).toBe("1px");
-        expect(surface.borderColour, surface.name).toBe(surface.line);
-        expect(surface.shadow, surface.name).not.toBe("none");
-        expect(surface.fill, surface.name).not.toBe(surface.sheet);
-        expect(surface.nested, surface.name).toBe(false);
-      }
-      const gaps = surfaces.slice(1).map((surface, index) => Math.round(surface.top - (surfaces[index]?.bottom ?? 0)));
-      expect(gaps).toEqual(gaps.map(() => 32));
     });
 
     await test.step("only surfaces, notices and floating layers cast a shadow", async () => {
@@ -133,8 +167,10 @@ for (const theme of themes) {
 
     await test.step("controls have quiet 1 px outlines", async () => {
       const selector = [
-        "[data-ui=button]", "[data-ui=icon-button]", "[data-ui=input]", "[data-ui=select]", "[data-ui=switch]",
-        "[data-ui=stepper]", "[data-ui=tag]", "[data-ui=segmented]", "[data-ui=swatch]", "dialog",
+        "[data-ui=button]", "[data-ui=link-button]", "[data-ui=icon-button]", "[data-ui=input]", "[data-ui=select]",
+        "[data-ui=switch]", "[data-ui=stepper]", "[data-ui=tag]", "[data-ui=segmented]", "[data-ui=swatch]",
+        "[data-ui=option-row]", "[data-ui=disclosure]", "[data-ui=tabs] [role=tablist]", "[role=tab]",
+        "[data-ui=paint-row]", "[data-ui=inventory-toolbar]", "dialog",
       ].join(", ");
       const report = await page.locator(selector).evaluateAll((controls) => {
         const problems: string[] = [];
@@ -161,114 +197,13 @@ for (const theme of themes) {
         }
         return { count: controls.length, problems };
       });
-      expect(report.count).toBeGreaterThan(40);
+      expect(report.count).toBeGreaterThan(60);
       expect(report.problems).toEqual([]);
     });
 
-    await test.step("headings descend from the view title to body text", async () => {
-      const type = await page.evaluate(() => {
-        const sizes = (role: string) => [...document.querySelectorAll(`main [data-type-role=${role}]`)]
-          .map((element) => Number.parseFloat(getComputedStyle(element).fontSize));
-        const families = (role: string) => [...new Set([...document.querySelectorAll(`main [data-type-role=${role}]`)]
-          .map((element) => getComputedStyle(element).fontFamily.split(",")[0]?.replaceAll('"', "").trim()))];
-        const subheading = document.querySelector("main [data-type-role=subheading]");
-        return {
-          display: sizes("display"),
-          title: sizes("title"),
-          heading: sizes("heading"),
-          subheading: sizes("subheading"),
-          body: Number.parseFloat(getComputedStyle(document.body).fontSize),
-          bodyWeight: Number(getComputedStyle(document.body).fontWeight),
-          subheadingWeight: subheading ? Number(getComputedStyle(subheading).fontWeight) : 0,
-          families: {
-            display: families("display"),
-            title: families("title"),
-            heading: families("heading"),
-            subheading: families("subheading"),
-          },
-          titlesPerSurface: [...document.querySelectorAll("[data-ui=surface]")]
-            .map((surface) => surface.querySelectorAll("[data-type-role=title]").length),
-          eyebrows: document.querySelectorAll("[data-type-role=eyebrow]").length,
-          uppercase: [...document.querySelectorAll("body *")]
-            .filter((element) => getComputedStyle(element).textTransform === "uppercase"
-              && element.parentElement !== null
-              && getComputedStyle(element.parentElement).textTransform !== "uppercase").length,
-          smallest: Math.min(...[...document.querySelectorAll("body *")]
-            .filter((element) => [...element.childNodes]
-              .some((node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== ""))
-            .filter((element) => element.getClientRects().length > 0)
-            .map((element) => Number.parseFloat(getComputedStyle(element).fontSize))),
-        };
-      });
-      expect(type.display).toHaveLength(1);
-      expect(type.titlesPerSurface).toEqual(type.titlesPerSurface.map(() => 1));
-      expect(type.heading.length).toBeGreaterThan(3);
-      expect(type.subheading.length).toBeGreaterThan(3);
-      expect(type.display[0]).toBeGreaterThan(Math.max(...type.title));
-      expect(Math.min(...type.title)).toBeGreaterThan(Math.max(...type.heading));
-      expect(Math.min(...type.heading)).toBeGreaterThan(Math.max(...type.subheading));
-      // A subheading is as large as body text and is told apart by its weight.
-      expect(Math.min(...type.subheading)).toBeGreaterThanOrEqual(type.body);
-      expect(type.subheadingWeight).toBeGreaterThan(type.bodyWeight);
-      expect(type.families.display).toEqual(["Fraunces Variable"]);
-      expect(type.families.title).toEqual(["Fraunces Variable"]);
-      expect(type.families.heading).toEqual(["DM Sans Variable"]);
-      expect(type.families.subheading).toEqual(["DM Sans Variable"]);
-      expect(type.eyebrows).toBe(1);
-      expect(type.uppercase).toBe(1);
-      expect(type.smallest).toBeGreaterThanOrEqual(12);
-    });
-
-    await test.step("every element reached with Tab shows the focus ring", async () => {
-      await page.locator("#language-select").focus();
-      await page.keyboard.press("Shift+Tab");
-      const seen: string[] = [];
-      const problems: string[] = [];
-      for (let stop = 0; stop < 300; stop += 1) {
-        await page.keyboard.press("Tab");
-        const state = await page.evaluate(() => {
-          const element = document.activeElement;
-          if (!element || element === document.body) return null;
-          const slider = element.matches(".ui-slider input");
-          const besideInput = element.matches(".ui-segmented input, input[type=file]") ? element.nextElementSibling : null;
-          const own = getComputedStyle(element);
-          const wrapper = own.outlineStyle === "none" || Number.parseFloat(own.outlineWidth) === 0
-            ? element.closest("[data-focus-ring]")
-            : null;
-          const ringed = besideInput ?? wrapper ?? element;
-          const style = getComputedStyle(ringed);
-          const colour = style.outlineColor;
-          const visited = element.hasAttribute("data-visited");
-          element.setAttribute("data-visited", "");
-          return {
-            visited,
-            name: window.probes.describe(element),
-            slider,
-            focusVisible: element.matches(":focus-visible"),
-            outlineStyle: style.outlineStyle,
-            outlineWidth: Number.parseFloat(style.outlineWidth),
-            expected: window.probes.token(ringed, "focus"),
-            colour,
-            contrast: window.probes.contrast(colour, window.probes.backgroundBehind(ringed)),
-          };
-        });
-        if (!state || state.visited) break;
-        seen.push(state.name);
-        if (!state.focusVisible) problems.push(`${state.name}: is not focus-visible`);
-        if (state.slider) continue;
-        if (state.outlineStyle !== "solid" || state.outlineWidth < 2) {
-          problems.push(`${state.name}: outline ${state.outlineStyle} ${state.outlineWidth}px`);
-        } else if (state.colour !== state.expected) {
-          problems.push(`${state.name}: ring ${state.colour}, expected ${state.expected}`);
-        } else if (state.contrast < 3) {
-          problems.push(`${state.name}: ring contrast ${state.contrast.toFixed(2)}`);
-        }
-      }
-      expect(seen.length).toBeGreaterThan(40);
-      expect(problems).toEqual([]);
-    });
-
     await test.step("a focused slider shows the ring around its thumb", async () => {
+      await openStep(page, "composition");
+      await page.locator("#panel-composition summary").filter({ hasText: "Keret finomhangolása" }).click();
       const slider = page.getByRole("slider", { name: "Keret mérete" });
       await slider.focus();
       await page.keyboard.press("ArrowLeft");

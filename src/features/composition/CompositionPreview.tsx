@@ -118,11 +118,12 @@ export function CompositionPreview({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !image) return;
+    // A preview inside a step that is not open has no size; it is drawn when the step is shown.
+    if (!canvas || !image || viewport.width <= 0 || viewport.height <= 0) return;
     // The mount behind the image is chrome and follows the theme; the image and its guides do not.
     const mountColor = getComputedStyle(document.documentElement).getPropertyValue("--matte").trim();
     drawCompositionPreview(canvas, image, plan, mountColor);
-  }, [image, plan, theme]);
+  }, [image, plan, theme, viewport]);
 
   function startInteraction(
     event: PointerEvent<HTMLDivElement | HTMLButtonElement>,
@@ -210,7 +211,7 @@ export function CompositionPreview({
       </figcaption>
       <Mount
         ref={containerRef}
-        className="relative grid h-56 place-items-center"
+        className="relative grid h-[clamp(14rem,42dvh,26rem)] place-items-center"
         onPointerMove={updateInteraction}
         onPointerUp={finishInteraction}
         onPointerCancel={finishInteraction}

@@ -10,6 +10,35 @@
 
 ## Paint inventory and mixing plan
 
+### Three views
+
+The Paint planning step is organized as three peer views — Inventory, Mixing, and Quantities — shown one at a time and chosen with tabs. The selected tab is marked visually and for assistive technology; the arrow keys move between the tabs. Changing the view discards nothing: an unsaved mixing note, an unfinished paint form, and the entered amount are still there on return. Loading and saving the paints is shared by the three views, and the step has one status region for all of them.
+
+### Inventory view
+
+- Each paint is one row of a list: swatch, manufacturer and name, pigment or product code, its data level — spectral data, display color only, or metadata only — and its edit and delete actions, each named after the paint. The total number of paints is stated above the list. With a catalog set of 36 paints on a 1440 × 900 screen, at least twelve rows are visible at once.
+- A paint that has metadata only says so in text, and its edit action explains that it cannot be edited without a display color.
+- A text filter narrows the list to the paints whose manufacturer, name, or pigment code contains the entered text, ignoring letter case, and states how many of the paints match. When nothing matches, a message says so and offers an action that clears the filter.
+- The count, the filter, the catalog import action, and the add-paint action form a toolbar that stays visible while the list scrolls. Adding a paint is the view's primary action.
+- With no paints, a short explanation and the two actions — add a paint, import from a catalog — take the place of the list. No empty list and no form is shown.
+- The paint form opens in a dialog when the user adds or edits a paint. Focus moves into the form; saving or cancelling closes it and returns focus to the control that opened it. A form closed without saving keeps its draft and shows it when opened again. A failed save is explained inside the dialog.
+- The optical-data fields — provenance, source reference, reflectance samples, the measurement confirmation, and density — sit in a disclosure of the form that is closed by default and states in one line what the data is used for. A paint with a display color only is saved without opening it. The disclosure opens by itself for a paint that already has optical data and when one of its fields fails validation; the message then stands beside that field.
+- Importing from a catalog opens a dialog with the catalog selector, the catalog's source and license line, and the import action. After an import the dialog closes, the paints appear in the list, and the status region states how many paints were added and how many of them came without a usable color.
+
+### Mixing view
+
+- The mixing method selector stands on top with the description and the limitation of the chosen method.
+- The palette colors are listed with their number, swatch, HEX value, and a one-line summary of the suggestion — the paints of the mix, or a statement that there is no suggestion. The first color is selected by default. From 1024 px width the detail of the selected color stands beside the list, below that it follows the list.
+- The detail shows the suggested mix with its proportions, the estimated color, the difference value, the model used, and, for a physically modelled suggestion, the provenance and source of each component's spectral data. When no suggestion can be computed, the detail explains what is missing.
+- The detail holds the note for the selected color with its save action and states when the note is saved.
+- Without a palette, the view shows what is missing and a link to the Palette and maps step.
+
+### Quantities view
+
+- The total planned amount and its unit come first, followed by two labelled tables: the amount per palette color and the amount per paint. Each table states the unit once, in its column heading.
+- A missing input is explained in place of the table it affects: no amount yet, no paints, no mix for some colors, or no density for a volume estimate. Without a palette, the view shows a link to the Palette and maps step instead of both tables.
+- The note that the amounts are approximations stays visible beside the tables.
+
 ### Paint details
 
 Each paint entry can include:
@@ -37,7 +66,7 @@ The TypeScript implementation uses extracted palette HEX values as targets. The 
 ### Project preferences and persistence
 
 - Automatically persist the palette source image, requested color count, contour setting, total planned paint quantity, and unit as project metadata.
-- Preserve the unfinished paint form and the paint identifier currently being edited so data entry can continue after a project switch or reload.
+- Preserve the unfinished paint form and the paint identifier currently being edited so data entry can continue after the form is closed, another step is visited, the project is switched, or the page is reloaded.
 - Automatically save mixing notes while typing; the explicit save button remains available for immediate saving.
 
 ## Initial Kubelka–Munk implementation and future extensions
@@ -150,8 +179,8 @@ The second table shows each paint used, its manufacturer/color name, pigment/pro
 ## Input errors and limitations
 
 - Total paint quantity must be finite and greater than zero.
-- If no palette map is available, both tables should indicate that a palette must be generated.
-- If there is no paint inventory, the first table may still show area ratios and total per-color quantities; the second should ask the user to add paints.
+- If no palette is available, the Quantities view says that a palette must be generated and links to the Palette and maps step.
+- If there is no paint inventory, the first table still shows area ratios and total per-color quantities; in place of the second, a message asks the user to add paints and leads to the Inventory view.
 - Rounding displayed values may make row totals differ slightly from the entered total.
 - The estimate does not include priming, underpainting, paint left on brushes, waste, layer thickness, or surface absorbency.
 - The KM color prediction, when available, does not remove these consumption-estimation limitations.
@@ -162,5 +191,5 @@ The second table shows each paint used, its manufacturer/color name, pigment/pro
 2. If a 25 g palette color uses two paints in a 1:1 ratio, each paint receives 12.5 g.
 3. If a paint is used in another palette color's single-paint recipe, add both quantities together.
 4. Sort the paint table by descending total estimated quantity.
-5. When changing units, display the new `g`/`ml` label in quantities and status messages; the proportional allocation remains unchanged.
+5. When changing units, display the new `g`/`ml` label in the amount field and the table headings; the proportional allocation remains unchanged.
 6. Keep current RGB-mix results identifiable as RGB estimates. A future KM result must expose the optical-data source, model assumptions/version, mass ratio, illuminant/observer, and perceptual comparison metric.
